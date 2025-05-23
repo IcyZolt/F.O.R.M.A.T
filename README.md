@@ -16,9 +16,7 @@ The script names and general function are shared between the two projects events
 - Python v3.12
 - Visual Studio Code or Spyder
 	- Any other IDE testing is unknown
-- Microsoft Word
-- Microsoft PowerPoint
-- Microsoft Excel
+- Microsoft Office (Specifically Word, Powerpoint, and Excel)
 
 ## Installation & Execution steps
 1. 
