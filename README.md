@@ -1,7 +1,7 @@
 # Form Organization and Reporting Management Automation Tool (F.O.R.M.A.T)
 
 ## Description
-___
+=====
 F.O.R.M.A.T is a collection of programs made for automated cleaning and processing of application files for Towson University’s various poster sessions and into their respective files. 
 - Excel File(s) - Cleaned and formatted version of the student application file that flags down
 - Word File - Formatted report that lists the students and details of 
@@ -11,7 +11,7 @@ The script names and general function are shared between the two projects events
 - *Student Research and Creative Inquiry Forum*: Poster & Oral
 - *Course-based Undergraduate Research Experiences* (CUREs)
 ## Minimum Requirements
----
+=====
 - A computer that runs Windows 10 or 11
 	- MacOS & Linux are untested however if the below requirements are met then it should run well
 - Python v3.12
@@ -22,16 +22,16 @@ The script names and general function are shared between the two projects events
 - Microsoft Excel
 
 ## Installation & Execution steps
----
+=====
 1. 
 2. Download the Zip File & Extract
 3. There will be two folders (2025 CURRENT & 2025 CURE). Depending on the type of event open that folder.
 4. Note: Test executing python script files without the need of an IDE
 ## Licensing?
-___
+=====
 This program is property of Towson University & its Undergraduate Research Department. If outsourced or forked for any reason then credit to the original authors and contributors must be provided.
 ## Credits
-___
+=====
 This project was originally developed and maintained and by the following people. Development subject to close by by June 1, 2025
 
 Authors:
