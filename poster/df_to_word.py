@@ -1,0 +1,178 @@
+from docx import Document
+from docx.shared import Inches, Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from pptx import Presentation
+import raw_to_df as rtd
+import helper_methods as helper
+from datetime import datetime
+
+
+garbage_response_list = [None, "n/a", ""]
+    
+def df_report(df, doc, abstract=True, support=True, info='None'):
+    for index, row in df.iterrows():
+        content = doc.add_paragraph('')
+        content.add_run(f"{row['Project Title']}\n").bold = True
+        if row['Collaborators'] == "" or row['Collaborators'] == 'n/a'.casefold():
+            content.add_run("Student researcher: ")
+            content.add_run(row['Name']+"\n").italic = True
+        else:
+            content.add_run("Student researchers: ")
+            content.add_run(row['Name'] + ",").italic = True
+            content.add_run(" " + row['Collaborators']+"\n").italic = True 
+        
+        if row['Faculty2'] == "":
+            content.add_run("Faculty mentor: ")
+            content.add_run(row['Faculty']).italic = True
+        else:
+            content.add_run("Faculty mentors: ")
+            content.add_run(", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))).italic = True
+            
+        content.paragraph_format.space_after = Inches(0)
+        content.paragraph_format.keep_with_next = True
+            
+        content = doc.add_paragraph('')
+        
+        if info == 'Session':
+            if 'Oral' in row['Session']:
+                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                content.add_run(f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+            else:
+                content.add_run(f"Poster number {row['Time_Number']}\n")
+                content.add_run("")
+        if info == 'Full':
+            if 'Oral' in row['Session']:
+                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                content.add_run(f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+            else:
+                content.add_run(f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")
+        
+        if abstract:
+            run = content.add_run("Abstract. ")
+            run.bold = True
+            font = run.font
+            font.size = Pt(10)
+            run = content.add_run(row['Abstract'].replace("\n",""))
+            font = run.font
+            font.size = Pt(10)
+            content = doc.add_paragraph('') 
+                
+        if support and row['Support'] != "":
+            run = content.add_run("Acknowledgements. ")
+            font = run.font
+            run.italic = True
+            font.size = Pt(10)
+            run = content.add_run(row['Support'].replace("\n","")+"\n")
+            font = run.font
+            font.size = Pt(10)
+            
+def raw_poster_session_report(df, doc):
+    for index, row in df.iterrows():
+        record = doc.add_paragraph('')
+        record.add_run(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
+        record.add_run(row["Need poster"] + "\n").bold == True
+        record.add_run(row["Project Title"])
+        
+def clean_poster_session_report(df, doc):
+    table = doc.add_table(1,3)
+    table.style='Light Shading'
+    tab_row = table.rows[0].cells
+    tab_row[0].add_paragraph("Presenters")
+    tab_row[0].width = Inches(3)
+    tab_row[1].add_paragraph("Presentation title")
+    tab_row[1].width = Inches(3)
+    cell = tab_row[2].add_paragraph("Need Poster")
+    cell.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tab_row[2].width = Inches(0.3)
+    
+    #Note: Still need to incorpoate faculty specific sections like the original
+    for index, row in df.iterrows():
+        row_cells = table.add_row().cells
+        row_cells[0].add_paragraph(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
+        row_cells[1].add_paragraph(row["Project Title"]+ "\n")
+        row_cells[2].add_paragraph(row["Need poster"])  
+                                      
+def custom_report(df, title, description = "", session_list = False):           
+    document = Document()
+    style = document.styles['Normal']
+    font = style.font
+    font.size = Pt(12)
+    document.add_heading("2025 Student Research Forum",0)
+    document.add_heading("April 17, University Union",1)
+    document.add_heading(description, 1)
+    
+    match session_list:
+        case True:
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output','docx')
+            clean_poster_session_report(df, document)    
+            document.save(word_outFile)      
+        case False:
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output','docx')
+            df_report(df, document, info = 'Session')
+            document.save(word_outFile)  
+
+
+def full_report(organize = 'College'):
+    word_outFile = helper.generate_file_path_and_name('OUTPUT', 'Full_Docs_Output','docx')
+    
+    document = Document()
+    style = document.styles['Normal']
+    font = style.font
+    font.size = Pt(12)
+
+    document.add_heading("2025 Student Research Forum",0)
+    document.add_heading("April 17, University Union\n",1).italic = True
+
+    if organize == 'College':          
+        document.add_paragraph("This is a list titles of all the presentations at the Forum. \
+        Presentations are organized by academic college, and within each college alphabetically by the \
+        last name of the lead presenter.")
+ 
+        for college_name in helper.college_list:
+            college_data =  rtd.clean_df[rtd.clean_df['Faculty College'] == college_name].copy()
+            college_data['LastName'] = college_data['Name'].astype(str).str.split().str[-1]
+            college_data = college_data.sort_values(by='LastName')
+            document.add_heading(helper.header_name(college_name), 1) 
+            df_report(college_data, document, abstract=False)
+    else:
+        df_report(rtd.clean_df, document,abstract=False)
+    
+    document.save(word_outFile)
+    print(f"Word file saved to {word_outFile}")
+
+# Define some custom reports:
+def sessions_report():
+    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
+
+    for session in oral_sessions:
+        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+        session_data = session_data.sort_values(by='Time_Number')
+        custom_report(session_data, session, f"{helper.session_name(session)}")
+    
+    poster_sessions = ['Poster A', 'Poster B']
+    for session in poster_sessions:
+        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+        session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+        session_data = session_data.sort_values(by='LastName')
+        # session_data = session_data.sort_values(by='Time_Number')
+        custom_report(session_data, session, f"{helper.session_name(session)}")
+
+def specific_session_report(type):
+    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
+    poster_sessions = ['Poster A', 'Poster B'] 
+    
+    match type:
+        case "Oral":
+            for session in oral_sessions:
+                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                session_data = session_data.sort_values(by='Time_Number')
+                custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
+        case "Poster":
+            for session in poster_sessions:
+                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+                session_data = session_data.sort_values(by='LastName')
+                # session_data = session_data.sort_values(by='Time_Number')
+                custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
+
+
