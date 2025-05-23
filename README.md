@@ -2,7 +2,7 @@
 
 ## Description
 ___
-F.O.R.M.A.T is a collection of programs made for automated cleaning and processing of application files for Towson’s University’s various poster sessions and into their respective files. 
+F.O.R.M.A.T is a collection of programs made for automated cleaning and processing of application files for Towson University’s various poster sessions and into their respective files. 
 - Excel File(s) - Cleaned and formatted version of the student application file that flags down
 - Word File - Formatted report that lists the students and details of 
 - PowerPoint File - Formatted presentation that lists every student faculty’s name, poster number/oral presentation time, 
