@@ -25,7 +25,8 @@ The questions required to put on the forum should contain questions that match t
 - Visual Studio Code or Spyder
 	- Any other IDE testing is unknown
 - Microsoft Office (Specifically Word, Powerpoint, and Excel)
-- Microsoft Fourms (Assuming that will still be the standa
+- Microsoft Office (Specifically Word, PowerPoint, Excel, and Forms)
+	- Microsoft Forums is the current (June 2025) standard of how students fill out their applications
 
 ## Installation & Execution steps
 *Application File*
