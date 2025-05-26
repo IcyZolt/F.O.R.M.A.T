@@ -1,162 +1,178 @@
 from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from pptx import Presentation
 import raw_to_df as rtd
 import helper_methods as helper
 from datetime import datetime
-from rapidfuzz import fuzz
 
 garbage_response_list = [None, "n/a", ""]
-GLOBAL_CELL_COLOR = 'ADD8E6'
-CURE_REPORT_NAME = "CURE_REPORT"
-CURE_REPORT_DESCRIPTION = ""
-                                     
-def cure_report(df, doc, sort_ID):
-    course_group_list = ["Yes, a course with more than 4 students","Yes, a course with 4 students or fewer","No"]
-    for course_group in course_group_list:
-        try:
-            specific_group = df.groupby("TU Course?").get_group(course_group)
-        except KeyError:
-            print(f'Entries under "{course_group}" could not be found.')
-            continue
+REPORT_TYPE = "" #"Poster", "Oral", or "" (empty field)
 
-        doc.add_paragraph(helper.cure_group_name(course_group), style='Heading 1')
-        sort_key = "Course ID" if sort_ID else "Faculty"
-        sorted_groups = specific_group.groupby(sort_key)
-
-        for key, group_df in sorted_groups:
-            doc.add_paragraph(str(key), style='Heading 2')
-            cure_rows = []
-            non_cure_rows = []
+def df_report(df, doc, abstract=True, support=True, info='None'):
+    for index, row in df.iterrows():
+        content = doc.add_paragraph('')
+        content.add_run(f"{row['Project Title']}\n").bold = True
+        if row['Collaborators'] == "" or row['Collaborators'] == 'n/a'.casefold():
+            content.add_run("Student researcher: ")
+            content.add_run(row['Name']+"\n").italic = True
+        else:
+            content.add_run("Student researchers: ")
+            content.add_run(row['Name'] + ",").italic = True
+            content.add_run(" " + row['Collaborators']+"\n").italic = True 
+        
+        if row['Faculty2'] == "":
+            content.add_run("Faculty mentor: ")
+            content.add_run(row['Faculty']).italic = True
+        else:
+            content.add_run("Faculty mentors: ")
+            content.add_run(", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))).italic = True
             
-            for _, row in group_df.iterrows():
-                corrected_course = helper.correct_cure_course_ID(row.get("Course ID", ""))
-                row["Course ID"] = corrected_course
-                if helper.check_cure_course(corrected_course):
-                    cure_rows.append(row)
-                else:
-                    non_cure_rows.append(row)
-                    
-            if non_cure_rows:
-                group_writer(non_cure_rows, doc, sort_key=sort_key, color=GLOBAL_CELL_COLOR)
-            elif cure_rows:
-                group_writer(cure_rows, doc, sort_key=sort_key, color=GLOBAL_CELL_COLOR)
-   
-def group_writer(group, doc, sort_key, color=""):
-    n = 4 if sort_key == "Course ID" else 3 #Dynamic column dependent on sort key 
-    table = doc.add_table(1, n)
-    table.autofit = False
-    table.style = 'Light Shading'
-    tab_row = table.rows[0].cells
-    
-    tab_row[0].text = "Poster"
-    tab_row[0].width = Inches(0.7)
-    
-    tab_row[1].text = "Presenters"
-    tab_row[1].width = Inches(2)
-    
-    tab_row[2].text = "Presentation Title"
-    
-    if sort_key == "Course ID":
-        tab_row[3].text = "Faculty Mentor"
+        content.paragraph_format.space_after = Inches(0)
+        content.paragraph_format.keep_with_next = True
+            
+        content = doc.add_paragraph('')
         
-        tab_row[3].width = Inches(2)
-        tab_row[2].width = Inches(2)
-    else:
-        tab_row[2].width = Inches(3.5)
+        if info == 'Session':
+            if 'Oral' in row['Session']:
+                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                content.add_run(f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+            else:
+                content.add_run(f"Poster number {row['Time_Number']}\n")
+                content.add_run("")
+        if info == 'Full':
+            if 'Oral' in row['Session']:
+                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                content.add_run(f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+            else:
+                content.add_run(f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")
         
-    for index, row in enumerate(group):
-        poster = str(row.get("Poster Number", ""))
-        name = row.get("Name", "")
-        collaborator = row.get("Collaborators", "")
-        title = row.get("Project Title", "")
-        faculty = row.get("Faculty", "") if sort_key == "Course ID" else ""
-
-        row_cells = table.add_row().cells
-        row_cells[0].text = poster
-        row_cells[0].width = Inches(0.7)
-        row_cells[1].text = name + (", " + collaborator if collaborator else "")
-        row_cells[2].text = title
-        if sort_key == "Course ID":
-            row_cells[3].text = faculty
- 
-        if color and index % 2 == 0:
-            for cell in row_cells:
-                helper.set_cell_color(cell, color)
+        if abstract:
+            run = content.add_run("Abstract. ")
+            run.bold = True
+            font = run.font
+            font.size = Pt(10)
+            run = content.add_run(row['Abstract'].replace("\n",""))
+            font = run.font
+            font.size = Pt(10)
+            content = doc.add_paragraph('') 
                 
-        for paragraph in row_cells[0].paragraphs:
-            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER                     
-    doc.add_paragraph()
-    
-def faculty_report(df, title="Faculty_report"):
-    doc = Document()
-    style = doc.styles['Normal']
-    font = style.font
-    font.size = Pt(12)
-    doc.add_heading("2025 CURE Poster Session",0)
-    doc.add_heading("May 9, Science Complex, 1 to 3pm",1)
-
-    df["last_name"] = df["Faculty"].str.split().str[-1]
-    
-
-    df_sorted = df.sort_values("last_name")
-    sorted_groups = df_sorted.groupby("Faculty", sort=False)
-    
-
-    for key, group_df in sorted_groups:
-        doc.add_paragraph(str(key), style='Heading 2')
+        if support and row['Support'] != "":
+            run = content.add_run("Acknowledgements. ")
+            font = run.font
+            run.italic = True
+            font.size = Pt(10)
+            run = content.add_run(row['Support'].replace("\n","")+"\n")
+            font = run.font
+            font.size = Pt(10)
+            
+def raw_poster_session_report(df, doc):
+    for index, row in df.iterrows():
+        record = doc.add_paragraph('')
+        record.add_run(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
+        record.add_run(row["Need poster"] + "\n").bold == True
+        record.add_run(row["Project Title"])
         
-        group_df = group_df.sort_values("Poster Number")
-        faculty_rows = []
-        for _, row in group_df.iterrows():
-            faculty_rows.append(row)
-
-        group_writer(faculty_rows, doc, sort_key="Faculty", color=GLOBAL_CELL_COLOR)
-        
-    word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}','docx')
-    doc.save(word_outFile)
+def clean_poster_session_report(df, doc):
+    table = doc.add_table(1,3)
+    table.style='Light Shading'
+    tab_row = table.rows[0].cells
+    tab_row[0].add_paragraph("Presenters")
+    tab_row[0].width = Inches(3)
+    tab_row[1].add_paragraph("Presentation title")
+    tab_row[1].width = Inches(3)
+    cell = tab_row[2].add_paragraph("Need Poster")
+    cell.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tab_row[2].width = Inches(0.3)
     
-
-def student_report(df, title="Student_report"):
-    doc = Document()
-    style = doc.styles['Normal']
-    font = style.font
-    font.size = Pt(12)
-    doc.add_heading("2025 CURE Poster Session",0)
-    doc.add_heading("May 9, Science Complex, 1 to 3pm",1)
-
-         
-    student_rows = []
-    for _, row in df.iterrows():
-        student_rows.append(row)
-
-    
-    group_writer(student_rows, doc, sort_key="Students", color=GLOBAL_CELL_COLOR)    
-    word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}','docx')
-    doc.save(word_outFile)
-
-
-def custom_report(df, title, description = "", generate_by_course = False):
+    #Note: Still need to incorpoate faculty specific sections like the original
+    for index, row in df.iterrows():
+        row_cells = table.add_row().cells
+        row_cells[0].add_paragraph(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
+        row_cells[1].add_paragraph(row["Project Title"]+ "\n")
+        row_cells[2].add_paragraph(row["Need poster"])  
+                                      
+def custom_report(df, title, description = "", session_list = False):           
     document = Document()
     style = document.styles['Normal']
     font = style.font
     font.size = Pt(12)
-    document.add_heading("2025 CURE Research Forum",0)
-    document.add_heading("May XX, University Union",1)
+    document.add_heading("2025 Student Research Forum",0)
+    document.add_heading("April 17, University Union",1)
     document.add_heading(description, 1)
     
-    match generate_by_course:
+    match session_list:
         case True:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output_CID','docx')
-            cure_report(df, document, sort_ID = True)    
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Session_Output','docx')
+            clean_poster_session_report(df, document)    
             document.save(word_outFile)      
-            print(f"CURE Report (sorted by course ID) saved to {word_outFile}")
         case False:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output_FAC','docx')
-            cure_report(df, document, sort_ID = False)    
-            document.save(word_outFile)      
-            print(f"CURE Report (sorted by faculty) saved to {word_outFile}")
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Detailed_Output','docx')
+            df_report(df, document, info = 'Session')
+            document.save(word_outFile)  
 
-sorted_df = rtd.clean_df.assign(last_name=rtd.clean_df["Name"].str.split().str[-1]).sort_values(by="last_name", ascending = True).drop(columns="last_name")            
-faculty_report(sorted_df)
-student_report(sorted_df)
+# Define some custom reports:
+def full_report(organize = 'College'):
+    word_outFile = helper.generate_file_path_and_name('OUTPUT', 'Full_Docs_Output','docx')
+    
+    document = Document()
+    style = document.styles['Normal']
+    font = style.font
+    font.size = Pt(12)
+
+    document.add_heading("2025 Student Research Forum",0)
+    document.add_heading("April 17, University Union\n",1).italic = True
+
+    if organize == 'College':          
+        document.add_paragraph("This is a list titles of all the presentations at the Forum. \
+        Presentations are organized by academic college, and within each college alphabetically by the \
+        last name of the lead presenter.")
+ 
+        for college_name in helper.college_list:
+            college_data =  rtd.clean_df[rtd.clean_df['Faculty College'] == college_name].copy()
+            college_data['LastName'] = college_data['Name'].astype(str).str.split().str[-1]
+            college_data = college_data.sort_values(by='LastName')
+            document.add_heading(helper.header_name(college_name), 1) 
+            df_report(college_data, document, abstract=False)
+    else:
+        df_report(rtd.clean_df, document, abstract=False)
+    
+    document.save(word_outFile)
+    print(f"Word file saved to {word_outFile}")
+
+def sessions_report():
+    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
+    for session in oral_sessions:
+        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+        session_data = session_data.sort_values(by='Time_Number')
+        custom_report(session_data, session, f"{helper.session_name(session)}")
+    
+    poster_sessions = ['Poster A', 'Poster B']
+    for session in poster_sessions:
+        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+        session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+        session_data = session_data.sort_values(by='LastName')
+        custom_report(session_data, session, f"{helper.session_name(session)}")
+
+def specific_session_report(type):
+    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
+    poster_sessions = ['Poster A', 'Poster B'] 
+    match type:
+        case "Oral":
+            for session in oral_sessions:
+                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                session_data = session_data.sort_values(by='Time_Number')
+                custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
+        case "Poster":
+            for session in poster_sessions:
+                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+                session_data = session_data.sort_values(by='LastName')
+                custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
+
+if REPORT_TYPE == "":
+    sessions_report()
+else:
+    specific_session_report(REPORT_TYPE)
+    
+
