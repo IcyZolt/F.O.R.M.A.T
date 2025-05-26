@@ -8,17 +8,20 @@ import helper_methods as helper
 # Applicant information is in Sheet1, and faculty info is added in "Facultylist"
 # worksheet.
 
-applications_file = "Applications.xlsx"
+
+APPLICATION_FILE = "Applications.xlsx"
+STUDENT_SUBMISSIONS ="Sheet1"
+FACULTY_MASTER_LIST = "Facultylist"
 missing_info_faculty_file = "missing_info_faculty.xlsx"
 
-# Read applications_file and produce two dataframes: one with applications, another with 
+# Read APPLICATION_FILE and produce two dataframes: one with applications, another with 
 # faculty mentor data.
 
-with pd.ExcelFile(applications_file) as raw_file:
-    df = pd.read_excel(raw_file, "Sheet1", header=(0), keep_default_na=False, dtype={'Time/number': str})
+with pd.ExcelFile(APPLICATION_FILE) as raw_file:
+    df = pd.read_excel(raw_file, STUDENT_SUBMISSIONS, header=(0), keep_default_na=False, dtype={'Time/number': str})
     df = df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
     df = df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
-    f_df = pd.read_excel(raw_file, "Facultylist", header=(0))
+    f_df = pd.read_excel(raw_file, FACULTY_MASTER_LIST, header=(0))
     f_df = f_df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
     f_df = f_df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
     
