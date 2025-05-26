@@ -7,7 +7,7 @@ import helper_methods as helper
 from datetime import datetime
 
 garbage_response_list = [None, "n/a", ""]
-REPORT_TYPE = "" #"Poster", "Oral", or "" (empty field)
+REPORT_TYPE = "" #"Poster", "Oral", "Full", or "" (empty field)
 
 def df_report(df, doc, abstract=True, support=True, info='None'):
     for index, row in df.iterrows():
@@ -103,15 +103,15 @@ def custom_report(df, title, description = "", session_list = False):
     
     match session_list:
         case True:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output','docx')
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Session_Output','docx')
             clean_poster_session_report(df, document)    
             document.save(word_outFile)      
         case False:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Output','docx')
+            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Detailed_Output','docx')
             df_report(df, document, info = 'Session')
             document.save(word_outFile)  
 
-
+# Define some custom reports:
 def full_report(organize = 'College'):
     word_outFile = helper.generate_file_path_and_name('OUTPUT', 'Full_Docs_Output','docx')
     
@@ -135,12 +135,11 @@ def full_report(organize = 'College'):
             document.add_heading(helper.header_name(college_name), 1) 
             df_report(college_data, document, abstract=False)
     else:
-        df_report(rtd.clean_df, document,abstract=False)
+        df_report(rtd.clean_df, document, abstract=False)
     
     document.save(word_outFile)
     print(f"Word file saved to {word_outFile}")
 
-# Define some custom reports:
 def sessions_report():
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
     for session in oral_sessions:
@@ -158,7 +157,6 @@ def sessions_report():
 def specific_session_report(type):
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
     poster_sessions = ['Poster A', 'Poster B'] 
-    
     match type:
         case "Oral":
             for session in oral_sessions:
@@ -174,7 +172,8 @@ def specific_session_report(type):
 
 if REPORT_TYPE == "":
     sessions_report()
+elif REPORT_TYPE == "Full":
+    full_report()
 else:
     specific_session_report(REPORT_TYPE)
-    
 
