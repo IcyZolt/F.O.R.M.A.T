@@ -3,6 +3,7 @@ import raw_to_df as rtd
 import helper_methods as helper
 
 #Excel Sheet Writer
+REPORT_TYPE = "Session" #"Session" or "College"
 def college_report():
     excel_outFile = helper.generate_file_path_and_name('OUTPUT','Full_Excel_Output','xlsx')
 
@@ -38,5 +39,8 @@ def sessions_report():
    
     print(f"Excel file saved to {excel_outFile}")
 
-college_report()
-#sessions_report()
+match REPORT_TYPE:
+    case "Session":
+        sessions_report()
+    case "College":
+        college_report()

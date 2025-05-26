@@ -158,8 +158,5 @@ def custom_report(df, title, description = "", generate_by_course = False):
             print(f"CURE Report (sorted by faculty) saved to {word_outFile}")
 
 sorted_df = rtd.clean_df.assign(last_name=rtd.clean_df["Name"].str.split().str[-1]).sort_values(by="last_name", ascending = True).drop(columns="last_name")            
-#custom_report(sorted_df, CURE_REPORT_NAME, CURE_REPORT_DESCRIPTION + " Sorted By Faculty Name", generate_by_course = False)
-#custom_report(sorted_df, CURE_REPORT_NAME, CURE_REPORT_DESCRIPTION + " Sorted By Course ID", generate_by_course = True)
-student_report(sorted_df)
-
 faculty_report(sorted_df)
+student_report(sorted_df)

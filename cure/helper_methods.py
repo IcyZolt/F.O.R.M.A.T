@@ -1,12 +1,6 @@
 import pandas as pd
 import re
 import os
-#from rapidfuzz import fuzz
-
-"""
-The hex color code for blue accent 5 lighter 80% is #bdf8e
-"""
-
 
 cure_course_list = ['BIOL 410', 'BIOL 412', 'BIOL 318', 'BIOL 483', 'BIOL 418', 'FRSC 622', 'IDIS 470', 'HONR 370']
 acknowledgement_length = 5

@@ -66,7 +66,7 @@ def powerpoint_report(df, pptx_title):
                 
             add_run(p, f"Poster number {row['Poster Number']}\n")
             
-        #remove bullet points                                    
+        #Remove Bullet Points                                    
         for paragraph in content.text_frame.paragraphs:
             if paragraph._pPr is None:
                 paragraph._pPr = etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}pPr")
