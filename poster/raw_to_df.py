@@ -21,49 +21,26 @@ with pd.ExcelFile(applications_file) as raw_file:
     f_df = pd.read_excel(raw_file, "Facultylist", header=(0))
     f_df = f_df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
     f_df = f_df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
-
-
-# Fields with raw input, slightly cleaned up when we read it:
     
-session = df["Session"]
-time_number = df["Time/number"]
-name = df["Your first and last name"]
-student_id = df["Student ID number"]
-school_type = df["Please check all that apply. Are you:"] # Undergraduate, Graduate, or Honors student?
-college = df["What is your academic college?"]
-title = df["Your project title"]
-abstract = df["Abstract of your project. (This field accepts text only.)"]
-faculty = df["Name(s) of the faculty who mentored the project"]
-student_email = df["Email"]
-faculty_email = df["Email address(es) of faculty who mentored the project."]
-collaborator = df["If this was a group project, please list the names of student collaborators."]
-support = df["Acknowledgement of support. If the project was supported by funding, please acknowledge here."]
-copresent = df["Please list the names and emails of all the student co-presenters."]
-present_type = df["Which presentation sessions are you interested in?"]
-need_poster = df["If you are presenting a poster, do you already have a poster printed, or will you need to print it?"]
-need_excused_absence = df["Will you or any of your co-presenters need a confirmation for an excused absence from a class?"]
-notes = df["Notes"]
-
 # Initially, clean datarame is just a copy of raw, but we add new fields for multiple mentors.
-
 clean_df = pd.DataFrame({
-    'Session': session,
-    'Time_Number': time_number,
-    'Name': name,
-    'Email': student_email,
-    'College': college,
-    'School Type': school_type,
-    'Project Title': title,
-    'Abstract': abstract,
-    'Faculty': faculty,
-    'Faculty_email': faculty_email,
-    'Collaborators': collaborator,
-    'Support': support,
-    'Co-Presenters': copresent,
-    'Presentation Type': present_type,
-    'Need poster': need_poster,
-    'Need absence': need_excused_absence,
-    'Flag Notes': notes,
+    'Session': df["Session"],
+    'Time_Number': df["Time/number"],
+    'Name': df["Your first and last name"],
+    'Email': df["Student ID number"],
+    'College': df["What is your academic college?"], 
+    'School Type': df["Please check all that apply. Are you:"], #Undergraduate, Graduate, or Honors student?
+    'Project Title': df["Your project title"],
+    'Abstract': df["Abstract of your project. (This field accepts text only.)"],
+    'Faculty': df["Name(s) of the faculty who mentored the project"],
+    'Faculty_email': df["Email address(es) of faculty who mentored the project."],
+    'Collaborators': df["If this was a group project, please list the names of student collaborators."],
+    'Support': df["Acknowledgement of support. If the project was supported by funding, please acknowledge here."],
+    'Co-Presenters': df["Please list the names and emails of all the student co-presenters."],
+    'Presentation Type': df["Which presentation sessions are you interested in?"],
+    'Need poster': df["If you are presenting a poster, do you already have a poster printed, or will you need to print it?"],
+    'Need absence':  df["Will you or any of your co-presenters need a confirmation for an excused absence from a class?"],
+    'Flag Notes': df["Notes"],
 })
 
 

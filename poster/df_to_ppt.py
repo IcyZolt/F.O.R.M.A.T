@@ -5,6 +5,10 @@ import helper_methods as helper
 from datetime import datetime
 from lxml import etree
 
+POWERPOINT_THEME = "TU-Empty.pptx" #Leave blank if not using a theme
+POWERPOINT_NAME = "CURE 2025"
+REPORT_TYPE = "" #"Poster", "Oral", or "" (empty field)
+
 def add_run(paragraph, text, bold=False, italic=False):
     run = paragraph.add_run()
     run.text = text
@@ -25,7 +29,7 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
     title = slide.shapes.title
     subtitle = slide.placeholders[1]
     
-    title.text = pptx_title + " Powerpoint Report"
+    title.text = pptx_title + "Powerpoint Report"
     
     slide_layout = prs.slide_layouts[1]
     entries_per_slide = 3
@@ -40,7 +44,6 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
         text_frame = content.text_frame
         text_frame.clear() 
 
-        
         for j in range(i, min(i + entries_per_slide, num_entries)):
             row = df.iloc[j]
             p = content.text_frame.add_paragraph()
@@ -75,7 +78,6 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
                 else:
                     add_run(p, f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")  
                     
-        #REMOVE BULLET POINTS FINALLY
         for paragraph in content.text_frame.paragraphs:
             if paragraph._pPr is None:
                 paragraph._pPr = etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}pPr")
@@ -95,13 +97,11 @@ def ppt_session_report():
         session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
         session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
         session_data = session_data.sort_values(by='LastName')
-        # session_data = session_data.sort_values(by='Time_Number')
         powerpoint_report(session_data, session)
         
 def specific_session_report(type):
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B'] 
-    
+    poster_sessions = ['Poster A', 'Poster B']
     match type:
         case "Oral":
             for session in oral_sessions:
@@ -113,7 +113,9 @@ def specific_session_report(type):
                 session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
                 session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
                 session_data = session_data.sort_values(by='LastName')
-                # session_data = session_data.sort_values(by='Time_Number')
                 powerpoint_report(session_data, session)
 
-specific_session_report("Poster")
+if REPORT_TYPE == "":
+    ppt_session_report()
+else:
+    specific_session_report(REPORT_TYPE)

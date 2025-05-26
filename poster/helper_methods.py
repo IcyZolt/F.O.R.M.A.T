@@ -3,6 +3,7 @@ import re
 import os
  
 acknowledgement_length = 5
+college_list = ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM']
 
 def split_emails(email_str):
     if pd.isna(email_str):  # If there are missing values
@@ -26,10 +27,6 @@ def flag_short_text(text, note, warning="Check acknowledgements"):
         if len(text.split()) < acknowledgement_length:
             return (note + "; " if note else "") + warning
     return note
-
-
-
-college_list = ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM']
 
 #General Methods
 def generate_file_path_and_name(folder, base_name, extension, version=1):

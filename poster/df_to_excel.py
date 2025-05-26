@@ -3,6 +3,8 @@ import raw_to_df as rtd
 import helper_methods as helper
 
 #Excel Sheet Writer
+REPORT_TYPE = "College" #"Session" or "College"
+
 def college_report():
     excel_outFile = helper.generate_file_path_and_name('OUTPUT','Full_Excel_Output','xlsx')
 
@@ -18,7 +20,6 @@ def college_report():
         honors_data.to_excel(writer, sheet_name='Honors College', index=False)
     
     print(f"Excel file saved to {excel_outFile}")
-    
 
 def sessions_report():
     excel_outFile = helper.generate_file_path_and_name('OUTPUT','Sessions_Excel_Output','xlsx')
@@ -37,4 +38,10 @@ def sessions_report():
             missing_session_data.to_excel(writer, sheet_name='Missing', index=False)
    
     print(f"Excel file saved to {excel_outFile}")
+
+match REPORT_TYPE:
+    case "Session":
+        sessions_report()
+    case "College":
+        college_report()
     

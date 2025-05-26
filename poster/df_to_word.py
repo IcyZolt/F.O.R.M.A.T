@@ -6,9 +6,9 @@ import raw_to_df as rtd
 import helper_methods as helper
 from datetime import datetime
 
-
 garbage_response_list = [None, "n/a", ""]
-    
+REPORT_TYPE = "" #"Poster", "Oral", or "" (empty field)
+
 def df_report(df, doc, abstract=True, support=True, info='None'):
     for index, row in df.iterrows():
         content = doc.add_paragraph('')
@@ -143,7 +143,6 @@ def full_report(organize = 'College'):
 # Define some custom reports:
 def sessions_report():
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-
     for session in oral_sessions:
         session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
         session_data = session_data.sort_values(by='Time_Number')
@@ -154,7 +153,6 @@ def sessions_report():
         session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
         session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
         session_data = session_data.sort_values(by='LastName')
-        # session_data = session_data.sort_values(by='Time_Number')
         custom_report(session_data, session, f"{helper.session_name(session)}")
 
 def specific_session_report(type):
@@ -172,7 +170,11 @@ def specific_session_report(type):
                 session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
                 session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
                 session_data = session_data.sort_values(by='LastName')
-                # session_data = session_data.sort_values(by='Time_Number')
                 custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
 
+if REPORT_TYPE == "":
+    sessions_report()
+else:
+    specific_session_report(REPORT_TYPE)
+    
 
