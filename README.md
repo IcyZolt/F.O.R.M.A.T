@@ -30,6 +30,7 @@ The questions required to put on the forum should contain questions that match t
 
 ## Installation & Execution steps
 *Application File*
+
 This is steps onto how to retrieve the application file needed to run the program
 1. Open [Microsoft Forms](https://forms.office.com/) and go to the student researcher application 
 2. Navigate to the 'Responses' tab
