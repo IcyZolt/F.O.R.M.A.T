@@ -5,7 +5,7 @@ import helper_methods as helper
 # with possible changes to the fields made after the submission. 
 # Changes are recorded in the "Notes" field, added to the applications.
 # It is further assumed that we add "Session" and "Time/number" fields to the application.
-# Applicant information is in Sheet1, and faculty info is added in "Facultylist"
+# Applicant information is in Submitted, and faculty info is added in "Facultylist"
 # worksheet.
 
 APPLICATION_FILE = "Applications.xlsx"
@@ -37,8 +37,8 @@ clean_df = pd.DataFrame({
     'Faculty_email': df["Email address(es) of faculty who mentored the project."],
     'Collaborators': df["If this was a group project, please list the names of student collaborators."],
     'Support': df["Acknowledgement of support. If the project was supported by funding, please acknowledge here."],
-    'Course ID': df["Was this research done as a part of a course at TU?"],
-    'TU Course?': df["What is the number of the course for which you did the project?"],
+    'TU Course?': df["Was this research done as a part of a course at TU?"],
+    'Course ID': df["What is the number of the course for which you did the project?"],
     'Need absence': df["Will you need an excused absence letter?"],
 })
 # Now we split email addresses of faculty and populate the clean_df fields.

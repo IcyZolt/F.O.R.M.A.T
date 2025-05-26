@@ -137,7 +137,3 @@ def set_cell_color(cell, color_hex):
     shd = OxmlElement('w:shd')
     shd.set(qn('w:fill'), color_hex)
     tcPr.append(shd) 
-
-def check_new_entries(): #Work on later
-    return None
-

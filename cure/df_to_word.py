@@ -97,11 +97,9 @@ def faculty_report(df, title="Faculty_report"):
     doc.add_heading("May 9, Science Complex, 1 to 3pm",1)
 
     df["last_name"] = df["Faculty"].str.split().str[-1]
-    
 
     df_sorted = df.sort_values("last_name")
     sorted_groups = df_sorted.groupby("Faculty", sort=False)
-    
 
     for key, group_df in sorted_groups:
         doc.add_paragraph(str(key), style='Heading 2')
@@ -124,13 +122,11 @@ def student_report(df, title="Student_report"):
     font.size = Pt(12)
     doc.add_heading("2025 CURE Poster Session",0)
     doc.add_heading("May 9, Science Complex, 1 to 3pm",1)
-
-         
+    
     student_rows = []
     for _, row in df.iterrows():
         student_rows.append(row)
 
-    
     group_writer(student_rows, doc, sort_key="Students", color=GLOBAL_CELL_COLOR)    
     word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}','docx')
     doc.save(word_outFile)
@@ -158,5 +154,5 @@ def custom_report(df, title, description = "", generate_by_course = False):
             print(f"CURE Report (sorted by faculty) saved to {word_outFile}")
 
 sorted_df = rtd.clean_df.assign(last_name=rtd.clean_df["Name"].str.split().str[-1]).sort_values(by="last_name", ascending = True).drop(columns="last_name")            
-faculty_report(sorted_df)
 student_report(sorted_df)
+faculty_report(sorted_df)
