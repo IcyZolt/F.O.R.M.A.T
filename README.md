@@ -38,7 +38,6 @@ This is steps onto how to retrieve the application file needed to run the progra
 4. Move the file from the Downloads folder into where you put the downloaded program
 5. You still need the master list within the downloaded application file so make sure to import that properly.
 
-
 *Program Installation*
 1. For individuals apart of Towson University refer to this [guide](http://hdl.handle.net/11603/24089)
 2. Download the .zip File & extract to your file path of choice
@@ -49,7 +48,6 @@ This is steps onto how to retrieve the application file needed to run the progra
 	- In Visual Studio Code
 		- On the top left corner look for ‘File’, then click ‘Open Folder’ then search for where you place the extracted files
 5. Note: Test executing python script files without the need of an IDE
-
 
 *Running the Program*
 1. Once you properly have your IDE click on any of the following scripts
@@ -68,7 +66,7 @@ This project was originally developed and maintained and by the following people
 
 Authors:
 - **Alexei Kolesnikov** - Original Author & Project Lead
-- **Joseph Turkson** - Main Editor, Researcher, Documentation
+- **Joseph Turkson** - Main Editor, Developer, Researcher, Documentation
 
 Contributors:
 - **Shade Thompson** - Tester, General Feedback
