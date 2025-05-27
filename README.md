@@ -12,7 +12,7 @@ The script names and general function are shared between the two projects events
 - *Student Research and Creative Inquiry Forum*: Poster & Oral
 - *Course-based Undergraduate Research Experiences* (CUREs)
 
-### Application File Matrix
+## Application File Matrix
 The questions required to put on the forum should contain questions that match the fields use and preferably remain consistent. The following is how the application excel sheet should be structured
 - Applications.xlsx
 	1. First sheet contains all student applications (‘Sheet1’ if poster, ‘Submitted’ if CURE)
