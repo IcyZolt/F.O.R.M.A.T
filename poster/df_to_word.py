@@ -7,7 +7,13 @@ import helper_methods as helper
 from datetime import datetime
 
 garbage_response_list = [None, "n/a", ""]
-REPORT_TYPE = "" #"Poster", "Oral", "Full", or "" (empty field)
+REPORT_TYPE = "Poster" #"Poster", "Oral", "Full", or "" (empty field)
+REPORT_NAME = "CURE_REPORT"
+REPORT_TITLE = "2025 Student Research Forum"
+REPORT_MAIN_HEADING = "April 17, University Union"
+REPORT_DESCRIPTION = "This is a list titles of all the presentations at the Forum. \
+        Presentations are organized by academic college, and within each college alphabetically by the \
+        last name of the lead presenter."
 
 def df_report(df, doc, abstract=True, support=True, info='None'):
     for index, row in df.iterrows():
@@ -85,7 +91,6 @@ def clean_poster_session_report(df, doc):
     cell.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tab_row[2].width = Inches(0.3)
     
-    #Note: Still need to incorpoate faculty specific sections like the original
     for index, row in df.iterrows():
         row_cells = table.add_row().cells
         row_cells[0].add_paragraph(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
@@ -97,8 +102,8 @@ def custom_report(df, title, description = "", session_list = False):
     style = document.styles['Normal']
     font = style.font
     font.size = Pt(12)
-    document.add_heading("2025 Student Research Forum",0)
-    document.add_heading("April 17, University Union",1)
+    document.add_heading(REPORT_DESCRIPTION,0)
+    document.add_heading(REPORT_MAIN_HEADING,1)
     document.add_heading(description, 1)
     
     match session_list:
@@ -120,13 +125,11 @@ def full_report(organize = 'College'):
     font = style.font
     font.size = Pt(12)
 
-    document.add_heading("2025 Student Research Forum",0)
-    document.add_heading("April 17, University Union\n",1).italic = True
+    document.add_heading(REPORT_TITLE,0)
+    document.add_heading(REPORT_MAIN_HEADING + "\n",1).italic = True
 
     if organize == 'College':          
-        document.add_paragraph("This is a list titles of all the presentations at the Forum. \
-        Presentations are organized by academic college, and within each college alphabetically by the \
-        last name of the lead presenter.")
+        document.add_paragraph(REPORT_DESCRIPTION)
  
         for college_name in helper.college_list:
             college_data =  rtd.clean_df[rtd.clean_df['Faculty College'] == college_name].copy()
