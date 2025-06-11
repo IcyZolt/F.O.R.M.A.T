@@ -65,7 +65,7 @@ This project was originally developed and maintained and by the following people
 
 Authors:
 - **Alexei Kolesnikov** - Original Author & Project Lead
-- **Joseph Turkson** - Main Editor, Developer, Researcher, Documentation
+- **Joseph Turkson** - Main Developer, Editor, Researcher, Documentation
 
 Contributors:
 - **Shade Thompson** - Tester, General Feedback
