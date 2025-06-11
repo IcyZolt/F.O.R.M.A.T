@@ -24,7 +24,6 @@ The questions required to put on the forum should contain questions that match t
 - Python v3.12
 - Visual Studio Code or Spyder
 	- Any other IDE testing is unknown
-- Microsoft Office (Specifically Word, Powerpoint, and Excel)
 - Microsoft Office (Specifically Word, PowerPoint, Excel, and Forms)
 	- Microsoft Forums is the current (June 2025) standard of how students fill out their applications
 
