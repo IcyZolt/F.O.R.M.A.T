@@ -57,7 +57,7 @@ This is steps onto how to retrieve the application file needed to run the progra
 3. The files that you want will be in a new called ‘OUTPUT’. This will be located within the project folder
 4. Go back to your file explorer where you put the program and open the OUTPUT folder. Then open any of the files you have generated.
    
-## Licensing?
+## Licensing
 This program is property of Towson University & its Undergraduate Research Department. If outsourced or forked for any reason then credit to the original authors and contributors must be provided.
 
 ## Credits
