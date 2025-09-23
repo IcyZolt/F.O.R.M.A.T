@@ -1,81 +1,88 @@
 from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from pptx import Presentation
 import raw_to_df as rtd
 import helper_methods as helper
 from datetime import datetime
 
 garbage_response_list = [None, "n/a", ""]
-REPORT_TYPE = "Poster" #"Poster", "Oral", "Full", or "" (empty field)
-REPORT_NAME = "CURE_REPORT"
-REPORT_TITLE = "2025 Student Research Forum"
-REPORT_MAIN_HEADING = "April 17, University Union"
+REPORT_TYPE = "Full" #"Poster", "Oral", "Full", or "" (empty field)
+REPORT_NAME = "Summer Conference"
+REPORT_TITLE = "2025 Student Summer Conference"
+REPORT_MAIN_HEADING = "Month XX, Undergraduate"
 REPORT_DESCRIPTION = "This is a list titles of all the presentations at the Forum. \
         Presentations are organized by academic college, and within each college alphabetically by the \
         last name of the lead presenter."
 
-def df_report(df, doc, abstract=True, support=True, info='None'):
+from datetime import datetime
+from docx.shared import Pt
+
+def df_report(df, doc, abstract=True, location=True, info='None'):
+    last_session = None
+
     for index, row in df.iterrows():
+        current_session = row['Session']
+
+        if current_session != last_session:
+            if last_session is not None:
+                doc.add_page_break()
+
+            heading = doc.add_paragraph('')
+
+            char = "A"
+            if 'A' in current_session or 'B' in current_session:
+                heading_run = heading.add_run(f"Main Floor, Poster Session {current_session}")
+            else:
+                heading_run = heading.add_run(f"Session {char}, Room #{current_session}")
+
+            char = chr(ord(char) + 1) if char != 'Z' else 'A'
+
+            heading_run.bold = True
+            heading_run.font.size = Pt(14)
+            last_session = current_session
+
         content = doc.add_paragraph('')
-        content.add_run(f"{row['Project Title']}\n").bold = True
-        if row['Collaborators'] == "" or row['Collaborators'] == 'n/a'.casefold():
-            content.add_run("Student researcher: ")
-            content.add_run(row['Name']+"\n").italic = True
+
+        if 'A' in current_session or 'B' in current_session:
+            content.add_run(f"Poster number {row['Time']}: ")
         else:
-            content.add_run("Student researchers: ")
-            content.add_run(row['Name'] + ",").italic = True
-            content.add_run(" " + row['Collaborators']+"\n").italic = True 
-        
+            formatted_time = datetime.strptime(row['Time'], "%I:%M:%S")
+            content.add_run(f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm: ")
+
+        content.add_run(f"{row['Project Title']}\n").bold = True
+        content.add_run("Student researcher: ")
+        content.add_run(row['Name'] + "\n").italic = True
+
         if row['Faculty2'] == "":
             content.add_run("Faculty mentor: ")
             content.add_run(row['Faculty']).italic = True
         else:
             content.add_run("Faculty mentors: ")
-            content.add_run(", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))).italic = True
-            
-        content.paragraph_format.space_after = Inches(0)
-        content.paragraph_format.keep_with_next = True
-            
-        content = doc.add_paragraph('')
-        
-        if info == 'Session':
-            if 'Oral' in row['Session']:
-                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                content.add_run(f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-            else:
-                content.add_run(f"Poster number {row['Time_Number']}\n")
-                content.add_run("")
-        if info == 'Full':
-            if 'Oral' in row['Session']:
-                formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                content.add_run(f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-            else:
-                content.add_run(f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")
-        
+            content.add_run(", ".join(filter(None, row[['Faculty', 'Faculty2', 'Faculty3']]))).italic = True
+
+        dept_list = row[['Faculty Dept', 'Faculty dept 2', 'Faculty dept 3']]
+        content.add_run("; ".join(f"{fac} ({dept})" for fac, dept in zip(row[['Faculty', 'Faculty2', 'Faculty3']],row[['Faculty Dept', 'Faculty dept 2', 'Faculty dept 3']]) if fac))
         if abstract:
-            run = content.add_run("Abstract. ")
+            abstract_text = doc.add_paragraph('')
+            run = abstract_text.add_run("Abstract. ")
             run.bold = True
-            font = run.font
-            font.size = Pt(10)
-            run = content.add_run(row['Abstract'].replace("\n",""))
-            font = run.font
-            font.size = Pt(10)
-            content = doc.add_paragraph('') 
-                
-        if support and row['Support'] != "":
-            run = content.add_run("Acknowledgements. ")
-            font = run.font
+            run.font.size = Pt(10)
+            run = abstract_text.add_run(row['Abstract'].replace("\n", ""))
+            run.font.size = Pt(10)
+
+        if location and row['Location'] != "":
+            location_text = doc.add_paragraph('')
+            run = location_text.add_run("Place of Research: ")
             run.italic = True
-            font.size = Pt(10)
-            run = content.add_run(row['Support'].replace("\n","")+"\n")
-            font = run.font
-            font.size = Pt(10)
-            
+            run.font.size = Pt(10)
+            run = location_text.add_run(row['Location'].replace("\n", "") + "\n")
+            run.font.size = Pt(10)
+
+
 def raw_poster_session_report(df, doc):
     for index, row in df.iterrows():
         record = doc.add_paragraph('')
-        record.add_run(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
+        record.add_run(row["Name"])
         record.add_run(row["Need poster"] + "\n").bold == True
         record.add_run(row["Project Title"])
         
@@ -87,15 +94,11 @@ def clean_poster_session_report(df, doc):
     tab_row[0].width = Inches(3)
     tab_row[1].add_paragraph("Presentation title")
     tab_row[1].width = Inches(3)
-    cell = tab_row[2].add_paragraph("Need Poster")
-    cell.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    tab_row[2].width = Inches(0.3)
     
     for index, row in df.iterrows():
         row_cells = table.add_row().cells
-        row_cells[0].add_paragraph(row["Name"] + (("," + row["Collaborators"]) if row["Collaborators"] != None or row["Collaborators"] != "" else "") + ". ")
-        row_cells[1].add_paragraph(row["Project Title"]+ "\n")
-        row_cells[2].add_paragraph(row["Need poster"])  
+        row_cells[0].add_paragraph(row["Name"])
+        row_cells[1].add_paragraph(row["Project Title"]+ "\n") 
                                       
 def custom_report(df, title, description = "", session_list = False):           
     document = Document()
@@ -117,7 +120,7 @@ def custom_report(df, title, description = "", session_list = False):
             document.save(word_outFile)  
 
 # Define some custom reports:
-def full_report(organize = 'College'):
+def full_report(organize = 'Name'):
     word_outFile = helper.generate_file_path_and_name('OUTPUT', 'Full_Docs_Output','docx')
     
     document = Document()
@@ -127,27 +130,15 @@ def full_report(organize = 'College'):
 
     document.add_heading(REPORT_TITLE,0)
     document.add_heading(REPORT_MAIN_HEADING + "\n",1).italic = True
-
-    if organize == 'College':          
-        document.add_paragraph(REPORT_DESCRIPTION)
- 
-        for college_name in helper.college_list:
-            college_data =  rtd.clean_df[rtd.clean_df['Faculty College'] == college_name].copy()
-            college_data['LastName'] = college_data['Name'].astype(str).str.split().str[-1]
-            college_data = college_data.sort_values(by='LastName')
-            document.add_heading(helper.header_name(college_name), 1) 
-            df_report(college_data, document, abstract=False)
-    else:
-        df_report(rtd.clean_df, document, abstract=False)
-    
+    df_report(rtd.clean_df, document, abstract=False, location=False)
     document.save(word_outFile)
     print(f"Word file saved to {word_outFile}")
 
 def sessions_report():
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    for session in oral_sessions:
+    room_sessions = ["160", "162", "165", "264", "266"]
+    for session in room_sessions:
         session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-        session_data = session_data.sort_values(by='Time_Number')
+        session_data = session_data.sort_values(by='Time')
         custom_report(session_data, session, f"{helper.session_name(session)}")
     
     poster_sessions = ['Poster A', 'Poster B']
@@ -158,13 +149,14 @@ def sessions_report():
         custom_report(session_data, session, f"{helper.session_name(session)}")
 
 def specific_session_report(type):
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
+    room_sessions = ["160", "162", "165", "264", "266"]
     poster_sessions = ['Poster A', 'Poster B'] 
     match type:
         case "Oral":
-            for session in oral_sessions:
+            for session in room_sessions:
                 session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                session_data = session_data.sort_values(by='Time_Number')
+                print(session_data)
+                session_data = session_data.sort_values(by='Time')
                 custom_report(session_data, session, f"{helper.session_name(session)}", session_list = True)
         case "Poster":
             for session in poster_sessions:

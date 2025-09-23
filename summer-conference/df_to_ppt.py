@@ -5,117 +5,86 @@ import helper_methods as helper
 from datetime import datetime
 from lxml import etree
 
-POWERPOINT_THEME = "TU-Empty.pptx" #Leave blank if not using a theme
-POWERPOINT_NAME = "CURE 2025"
-REPORT_TYPE = "" #"Poster", "Oral", or "" (empty field)
+POWERPOINT_THEME = "TU-Empty.pptx"
+POWERPOINT_NAME = "Summer Conference 2025"
 
 def add_run(paragraph, text, bold=False, italic=False):
     run = paragraph.add_run()
     run.text = text
     run.font.bold = bold
     run.font.italic = italic
-    run.font.size = Pt(14)
+    run.font.size = Pt(18)
     paragraph.bullet = False
 
-def powerpoint_report(df, pptx_title, info = 'Session'):
+
+
+def powerpoint_report(df, pptx_title):
     powerpoint_outfile = helper.generate_file_path_and_name('OUTPUT', f'{pptx_title}_Powerpoint_Output','pptx')
     
-    prs = Presentation("TU-Empty.pptx")
-    #Note: You can use custom themes as long as it's saved as an empty powerpoint 
-    #(using raw theme formats directly (.potx) throws an error)
-    
+    prs = Presentation(POWERPOINT_THEME)
+
     title_slide_layout = prs.slide_layouts[0]
     slide = prs.slides.add_slide(title_slide_layout)
     title = slide.shapes.title
     subtitle = slide.placeholders[1]
-    
-    title.text = pptx_title + "Powerpoint Report"
-    
+    title.text = pptx_title + " Powerpoint Report"
     slide_layout = prs.slide_layouts[1]
     entries_per_slide = 3
-    num_entries = len(df)
 
-    for i in range(0, num_entries, entries_per_slide):
-        slide = prs.slides.add_slide(slide_layout)
-        title = slide.shapes.title
-        content = slide.shapes.placeholders[1]
-        title.text = pptx_title + " Presentations"
-        title.text_frame.paragraphs[0].font.size = Pt(20) 
-        text_frame = content.text_frame
-        text_frame.clear() 
+    current_session = None
+    entries_on_slide = 0
+    slide = None
 
-        for j in range(i, min(i + entries_per_slide, num_entries)):
-            row = df.iloc[j]
-            p = content.text_frame.add_paragraph()
-            p.bullet = False
+    for index, row in df.iterrows():
+        session = row["Session"]
 
-            add_run(p, f"{row['Project Title']}\n", italic = True)
-            if row['Collaborators'] == "" or row['Collaborators'] == 'n/a'.casefold():
-                add_run(p, "Student researcher: ")
-                add_run(p, row['Name']+"\n", bold = True)
+        if (slide is None or session != current_session or entries_on_slide >= entries_per_slide):
+            slide = prs.slides.add_slide(slide_layout)
+            title = slide.shapes.title
+            content = slide.shapes.placeholders[1]
+
+            if session.isdigit():
+                title.text = f"Room #{session} Presentations"
             else:
-                add_run(p, "Student researchers: ")
-                add_run(p, row['Name'] + ", " + row['Collaborators']+"\n", bold = True)
-            
-            if row['Faculty2'] == "":
-                add_run(p, "Faculty mentor: ")
-                add_run(p, row['Faculty']+"\n", italic = True)
-            else:
-                add_run(p, "Faculty mentors: ")
-                add_run(p, ", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))+"\n", italic = True)
-                           
-            if info == 'Session':
-                if 'Oral' in row['Session']:
-                    formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                    add_run(p, f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-                else:
-                    add_run(p, f"Poster number {row['Time_Number']}\n")
-                    
-            if info == 'Full':
-                if 'Oral' in row['Session']:
-                    formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                    add_run(p, f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-                else:
-                    add_run(p, f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")  
-                    
-        for paragraph in content.text_frame.paragraphs:
-            if paragraph._pPr is None:
-                paragraph._pPr = etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}pPr")
-            paragraph._pPr.insert(0, etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}buNone"))
-            
+                title.text = f"Main Floor, Poster {session} Presentations"
+
+            title.text_frame.paragraphs[0].font.size = Pt(24)
+            title.text_frame.paragraphs[0].font.bold = True
+
+            text_frame = content.text_frame
+            text_frame.clear()
+
+            entries_on_slide = 0
+
+        p = content.text_frame.add_paragraph()
+        p.bullet = False
+
+        try:
+            formatted_time = datetime.strptime(row['Time'], "%I:%M:%S")
+            add_run(p, f"{formatted_time.hour}:{formatted_time.minute:02d}pm. ", bold=True)
+        except (ValueError, TypeError):
+            add_run(p, f"Poster {row['Time']}. ", bold=True)
+
+        add_run(p, row['Name'] + "\n", bold=True)
+        add_run(p, f"{row['Project Title']}\n", italic=True)
+
+        if row['Faculty2'] == "":
+            add_run(p, "Mentored by: ")
+            add_run(p, row['Faculty'] + "\n", italic=True)
+        else:
+            add_run(p, "Mentored by: ")
+            add_run(p, ", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']])) + "\n", italic=True)
+
+        if p._pPr is None:
+            p._pPr = etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}pPr")
+        p._pPr.insert(0, etree.Element("{http://schemas.openxmlformats.org/drawingml/2006/main}buNone"))
+
+        current_session = session
+        entries_on_slide += 1
+
     prs.save(powerpoint_outfile)
-                                      
-def ppt_session_report():
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B'] 
-    for session in oral_sessions:
-        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-        session_data = session_data.sort_values(by='Time_Number')
-        powerpoint_report(session_data, session)
-
-    for session in poster_sessions:
-        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-        session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
-        session_data = session_data.sort_values(by='LastName')
-        powerpoint_report(session_data, session)
-        
-def specific_session_report(type):
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B']
-    match type:
-        case "Oral":
-            for session in oral_sessions:
-                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                session_data = session_data.sort_values(by='Time_Number')
-                powerpoint_report(session_data, session)
-        case "Poster":
-            for session in poster_sessions:
-                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
-                session_data = session_data.sort_values(by='LastName')
-                powerpoint_report(session_data, session)
-
-if REPORT_TYPE == "":
-    ppt_session_report()
-else:
-    specific_session_report(REPORT_TYPE)
+  
+    
+sorted_df_last_name = rtd.clean_df.assign(last_name= rtd.clean_df["Name"].str.split().str[-1]).sort_values(by="last_name", ascending = True).drop(columns="last_name")
+sorted_df_session = helper.sort_by_time(rtd.clean_df)
+powerpoint_report(sorted_df_session, POWERPOINT_NAME)                                

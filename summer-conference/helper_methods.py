@@ -1,9 +1,10 @@
 import pandas as pd
+from datetime import datetime
 import re
 import os
  
 acknowledgement_length = 5
-college_list = ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM']
+session_list = ["160", "162", "165", "264", "266", "A", "B"]
 
 def split_emails(email_str):
     if pd.isna(email_str):  # If there are missing values
@@ -45,38 +46,37 @@ def generate_file_path_and_name(folder, base_name, extension, version=1):
 def header_name(sheet):
     name = ""
     match sheet:
-        case "CHP":
-            name = "College of Health Professions\n"
-        case "FCSM":  
-            name = "Fisher College of Science and Mathematics\n"
-        case "COE": 
-            name = "College of Education\n"
-        case "CLA": 
-            name = "College of Liberal Arts\n"
-        case "COFAC": 
-            name = "College of Fine Arts and Communication\n"
-        case "CBE": 
-            name = "College of Business and Economics\n"
-        case "Honors College":
-            name = "This is a list titles and abstracts of all the presentations led by the Honors College students at the Forum. \
-            Presentations are organized alphabetically by the last name of the lead presenter." #Honors Description
+        case "160":
+            name = "Room 160\n"
+        case "162":  
+            name = "Room 162\n"
+        case "165": 
+            name = "Room 165\n"
+        case "264": 
+            name = "Room 264\n"
+        case "266": 
+            name = "Room 266\n"
+        case "Poster": 
+            name = "Poster Session\n"
     return name
-
-sessions_list = ["Oral A","Oral B","Oral C","Poster A","Poster B"]
 
 def session_name(session):
     name = ""
     match session:
-        case "Oral A":
-            name = "Oral Presentations, Session A, 1pm to 3pm, UU323\n"
-        case "Oral B":  
-            name = "Oral Presentations, Session B, 1pm to 3pm, UU319\n"
-        case "Oral C": 
-            name = "Oral Presentations, Session C, 1pm to 3pm, UU321\n"
+        case "160":
+            name = "Session A, Room 160\n"
+        case "162":  
+            name = "Session B, Room 162\n"
+        case "165": 
+            name = "Session C, Room 165\n"
+        case "264": 
+            name = "Session D, Room 264\n"
+        case "266": 
+            name = "Session E, Room 266\n"
         case "Poster A": 
-            name = "Poster Presentations, 11am to 1pm\n"
+            name = "Poster Presentations, Main Floor, X to Y\n"
         case "Poster B": 
-            name = "Poster Presentations, 4pm to 6pm\n"
+            name = "Poster Presentations, Main Floor, X to Y\n"
     return name
 
 
@@ -94,5 +94,17 @@ def session_info(session):
         case "Poster B": 
             name = "4pm to 6pm"
     return name
+
+def parse_time(t):
+    if isinstance(t, str) and ':' in t:
+        return datetime.strptime(t, "%I:%M:%S").time()
+    return None
+
+def sort_by_time(df, session_col='Session', time_col='Time'):
+    df = df.assign(Parsed_Time=df[time_col].apply(parse_time))
+    df = df.sort_values(by=[session_col, "ParsedTime"]).reset_index(drop=True)
+    df = df.drop(columns="ParsedTime")
+
+    return df
 
 
