@@ -9,7 +9,7 @@ import helper_methods as helper
 # worksheet.
 
 
-APPLICATION_FILE = "Applications.xlsx"
+APPLICATION_FILE = "applications.xlsx"
 STUDENT_SUBMISSIONS ="Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
 missing_info_faculty_file = "missing_info_faculty.xlsx"
@@ -27,28 +27,15 @@ with pd.ExcelFile(APPLICATION_FILE) as raw_file:
     
 # Initially, clean datarame is just a copy of raw, but we add new fields for multiple mentors.
 clean_df = pd.DataFrame({
-    'Session': df["Session"],
-    'Time_Number': df["Time/number"],
-    'Name': df["Your first and last name"],
-    'Email': df["Student ID number"],
-    'College': df["What is your academic college?"], 
-    'School Type': df["Please check all that apply. Are you:"], #Undergraduate, Graduate, or Honors student?
+    'Name': df["Name"],
+    'Email': df["Email"],
     'Project Title': df["Your project title"],
     'Abstract': df["Abstract of your project. (This field accepts text only.)"],
     'Faculty': df["Name(s) of the faculty who mentored the project"],
     'Faculty_email': df["Email address(es) of faculty who mentored the project."],
-    'Collaborators': df["If this was a group project, please list the names of student collaborators."],
-    'Support': df["Acknowledgement of support. If the project was supported by funding, please acknowledge here."],
-    'Co-Presenters': df["Please list the names and emails of all the student co-presenters."],
-    'Presentation Type': df["Which presentation sessions are you interested in?"],
-    'Need poster': df["If you are presenting a poster, do you already have a poster printed, or will you need to print it?"],
-    'Need absence':  df["Will you or any of your co-presenters need a confirmation for an excused absence from a class?"],
-    'Flag Notes': df["Notes"],
 })
 
-
 # Now we split email addresses of faculty and populate the clean_df fields.
-
 # Apply the function to the email column
 clean_df[['Faculty_email', 'Faculty2_email', 'Faculty3_email']] = clean_df['Faculty_email'].apply(helper.split_emails).apply(pd.Series)
 

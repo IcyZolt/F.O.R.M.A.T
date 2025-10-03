@@ -3,7 +3,6 @@ import re
 import os
  
 acknowledgement_length = 5
-college_list = ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM']
 
 def split_emails(email_str):
     if pd.isna(email_str):  # If there are missing values
@@ -42,57 +41,22 @@ def generate_file_path_and_name(folder, base_name, extension, version=1):
     
     return outFile
 
-def header_name(sheet):
-    name = ""
-    match sheet:
-        case "CHP":
-            name = "College of Health Professions\n"
-        case "FCSM":  
-            name = "Fisher College of Science and Mathematics\n"
-        case "COE": 
-            name = "College of Education\n"
-        case "CLA": 
-            name = "College of Liberal Arts\n"
-        case "COFAC": 
-            name = "College of Fine Arts and Communication\n"
-        case "CBE": 
-            name = "College of Business and Economics\n"
-        case "Honors College":
-            name = "This is a list titles and abstracts of all the presentations led by the Honors College students at the Forum. \
-            Presentations are organized alphabetically by the last name of the lead presenter." #Honors Description
-    return name
+def folder_lookup(folder_list):
+    if not isinstance(folder_list, (list, tuple)):
+        raise TypeError("folder_list must be a list or tuple of folder names")
 
-sessions_list = ["Oral A","Oral B","Oral C","Poster A","Poster B"]
+    try:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    except NameError:
+        # For interactive environments (e.g., Jupyter or REPL)
+        base_dir = os.getcwd()
 
-def session_name(session):
-    name = ""
-    match session:
-        case "Oral A":
-            name = "Oral Presentations, Session A, 1pm to 3pm, UU323\n"
-        case "Oral B":  
-            name = "Oral Presentations, Session B, 1pm to 3pm, UU319\n"
-        case "Oral C": 
-            name = "Oral Presentations, Session C, 1pm to 3pm, UU321\n"
-        case "Poster A": 
-            name = "Poster Presentations, 11am to 1pm\n"
-        case "Poster B": 
-            name = "Poster Presentations, 4pm to 6pm\n"
-    return name
+    target_path = os.path.abspath(os.path.join(base_dir, *folder_list))
+    return target_path
 
-
-def session_info(session):
-    name = ""
-    match session:
-        case "Oral A":
-            name = "UU 323"
-        case "Oral B":  
-            name = "UU 319"
-        case "Oral C": 
-            name = "UU 321"
-        case "Poster A": 
-            name = "11am to 1pm"
-        case "Poster B": 
-            name = "4pm to 6pm"
-    return name
+def name_file_extraction(filename):
+    full_name = filename.rsplit("_", 1)[-1] 
+    name = os.path.splitext(full_name)[0]    
+    return name.strip()
 
 
