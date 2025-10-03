@@ -1,3 +1,4 @@
 *.docx
 /OUTPUT
 /Your ResumeCV
+/research-impact/__pycache__
