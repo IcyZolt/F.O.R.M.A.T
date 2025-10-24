@@ -8,15 +8,26 @@ import helper_methods as helper
 # Applicant information is in Sheet1, and faculty info is added in "Facultylist"
 # worksheet.
 
-
-APPLICATION_FILE = "applications.xlsx"
+#Constants declarations
+#Excel Stuff
+APPLICATION_FILE = "participants.xlsx"
 STUDENT_SUBMISSIONS ="Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
-missing_info_faculty_file = "missing_info_faculty.xlsx"
+MISSING_INFO_FACULTY_FILE = "missing_info_faculty.xlsx"
+
+#File Processing Stuff
+SCRIPT_OUTPUT_FOLDER = "(Output)"
+STUDENT_OUTPUT_FOLDERS = "Students Isolated"
+APPLICATION_FOLDER = "Project application"
+RESUME = "Your ResumeCV"
+RECOMMENDATIONS = "Recommendations"
+SUBMISSION_FOLDER_LIST = [APPLICATION_FOLDER, RESUME, RECOMMENDATIONS, SCRIPT_OUTPUT_FOLDER]
+PREFIX_DICT = dict(zip(SUBMISSION_FOLDER_LIST,["App_","CV_","Rec_","Cover_"]))
+GLOBAL_FILE_SEARCH_LEVEL = "."
+
 
 # Read APPLICATION_FILE and produce two dataframes: one with applications, another with 
 # faculty mentor data.
-
 with pd.ExcelFile(APPLICATION_FILE) as raw_file:
     df = pd.read_excel(raw_file, STUDENT_SUBMISSIONS, header=(0), keep_default_na=False, dtype={'Time/number': str})
     df = df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
@@ -29,10 +40,10 @@ with pd.ExcelFile(APPLICATION_FILE) as raw_file:
 clean_df = pd.DataFrame({
     'Name': df["Name"],
     'Email': df["Email"],
-    'Project Title': df["Your project title"],
-    'Abstract': df["Abstract of your project. (This field accepts text only.)"],
-    'Faculty': df["Name(s) of the faculty who mentored the project"],
-    'Faculty_email': df["Email address(es) of faculty who mentored the project."],
+    'Project Title': df["What is the title of your project?"],
+    'Abstract': df["Plain-language summary of no more than 200 words that describes your project for those unfamiliar with your discipline. "],
+    'Faculty': df["What is the name of your faculty mentor?"],
+    'Faculty_email': df["What is the email address of your faculty mentor?"],
 })
 
 # Now we split email addresses of faculty and populate the clean_df fields.
@@ -70,10 +81,9 @@ missing_info = pd.concat([missing_info1,missing_info2,missing_info3],ignore_inde
 if len(missing_info) == 0:
     print("No missing faculty information")
 else:
-    missing_info.to_excel(missing_info_faculty_file, index=False)
+    missing_info.to_excel(MISSING_INFO_FACULTY_FILE, index=False)
     
 # Now we check for irregular acknowledgements:
- 
 def check_new_entries():
     return None   
 

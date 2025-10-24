@@ -21,24 +21,25 @@ def lookup_faculty(email_str, info_dict):
     else:
         return info_dict.get(email_str, {'Faculty': '', 'Department': '', 'College': 'M'})
 
-def flag_short_text(text, note, warning="Check acknowledgements"):
-    if pd.notna(text) and text.strip():  # Check if not empty
-        if len(text.split()) < acknowledgement_length:
-            return (note + "; " if note else "") + warning
-    return note
-
 #General Methods
-def generate_file_path_and_name(folder, base_name, extension, version=1):
+def generate_file_path_and_name(folder, base_name, extension, overwrite=True, console_feedback=False, version=1):
     if not os.path.exists(folder):
         os.makedirs(folder)
-        
-    outFile = os.path.join(folder, f'{base_name}_v{version}.{extension}')
-    
-    while os.path.exists(outFile):
-        print(f"File {outFile} already exists")
-        version += 1
-        outFile = os.path.join(folder, f'{base_name}_v{version}.{extension}')
-    
+
+    match overwrite:
+        case True:
+            outFile = os.path.join(folder, f'{base_name}.{extension}')
+                
+        case False:
+            outFile = os.path.join(folder, f'{base_name}_v{version}.{extension}')
+            while os.path.exists(outFile):
+                print(f"File {outFile} already exists")
+                version += 1
+                outFile = os.path.join(folder, f'{base_name}_v{version}.{extension}')
+            
+
+    if console_feedback == True:
+        print(f"Word files created in {folder} folder.")
     return outFile
 
 def folder_lookup(folder_list):
@@ -48,15 +49,16 @@ def folder_lookup(folder_list):
     try:
         base_dir = os.path.dirname(os.path.abspath(__file__))
     except NameError:
-        # For interactive environments (e.g., Jupyter or REPL)
         base_dir = os.getcwd()
 
     target_path = os.path.abspath(os.path.join(base_dir, *folder_list))
     return target_path
 
 def name_file_extraction(filename):
-    full_name = filename.rsplit("_", 1)[-1] 
-    name = os.path.splitext(full_name)[0]    
-    return name.strip()
+    true_name, _ = os.path.splitext(filename)
+    if '_' in true_name:
+        return true_name.split('_')[-1].strip()
+    else:
+        return true_name.strip()
 
 
