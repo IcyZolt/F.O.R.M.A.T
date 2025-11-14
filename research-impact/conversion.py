@@ -62,8 +62,6 @@ if __name__ == "__main__":
     try:
         script_directory = helper.folder_lookup([])
         parent_directory = os.path.abspath(os.path.join(script_directory, rtd.GLOBAL_FILE_SEARCH_LEVEL))
-        #Joseph's workspase is set up so that "OUTPUT" and all necessary folder directories are outside the script directory
-        #adjust above line as needed to get expected results.
 
         input_directory = os.path.join(parent_directory, convert.SCRIPT_OUTPUT_FOLDER, convert.STUDENT_FOLDERS)
         output_directory = os.path.join(parent_directory, rtd.SCRIPT_OUTPUT_FOLDER, rtd.STUDENT_OUTPUT_FOLDERS)

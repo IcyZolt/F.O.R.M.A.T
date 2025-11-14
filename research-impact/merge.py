@@ -5,8 +5,6 @@ import raw_to_df as rtd
 import os
 
 def verify_files(file, check_all_files=False):
-    #Idea: Have a method that does a check for the following files in a student folder
-    #Cover, Summary, Resume, Teacher Reccomendation
     existing_files = [f for f in os.listdir(file) if f.lower().endswith(".pdf")]
     missing = []
 
@@ -26,7 +24,6 @@ def verify_files(file, check_all_files=False):
         return missing
 
 def queue(folder_path):
-    #Idea: Queue up the diles in the reuqired order for when the merge function is preformed 
     queue = deque()
     for student_name in os.listdir(folder_path):
         student_folder = os.path.join(folder_path, student_name)
@@ -73,7 +70,6 @@ def file_merge(student_folder, output_folder):
     merger.write(merged_output_path)
     merger.close()
 
-#    print(f"Merged PDF created: {merged_output_path}")
     return merged_output_path
 
 def merge_all_students(base_input_folder, output_folder):

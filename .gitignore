@@ -2,3 +2,6 @@
 /OUTPUT
 /Your ResumeCV
 /research-impact/__pycache__
+/(Output)
+*.xlsx
+*.pyc
