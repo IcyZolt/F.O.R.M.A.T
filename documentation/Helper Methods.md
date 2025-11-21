@@ -26,7 +26,6 @@ generate_file_path_and_name(folder, base_name, extension, version=1, overwrite =
 header_name(sheet)
 ```
 - Provides an appropriate header name for based on the sheet input ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM', Honors]
-- 
 
 ```
 session_name(session)
