@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 *.docx
 /OUTPUT
 /Your ResumeCV
@@ -5,3 +6,11 @@
 /(Output)
 *.xlsx
 *.pyc
+=======
+assets/Applications.xlsx
+assets/TU-Empty.pptx
+assets/TUPPT-White-169.potx
+*.pyc
+*.xlsx
+*.docx
+>>>>>>> Stashed changes
