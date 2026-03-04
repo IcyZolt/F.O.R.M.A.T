@@ -14,7 +14,7 @@ specific_student_list = [] #later experimental thing
 def main():
     try:
         script_directory = helper.folder_lookup([])
-        parent_directory = os.path.abspath(os.path.join(script_directory, "."))
+        parent_directory = os.path.abspath(os.path.join(script_directory, ".."))
         #Joseph's workspase is set up so that "OUTPUT" and all necessary folder directories are outside the script directory
         #adjust above line as needed to get expected results.
 

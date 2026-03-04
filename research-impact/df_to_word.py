@@ -7,33 +7,35 @@ import helper_methods as helper
 
 
 def df_report(df, doc_type):
-    doc = Document()
     match doc_type:
         case "Cover":
             print("Cover Pages...")
-            cover_page(df, doc)
+            cover_page(df)
 
         case "Summary":
             print("Summary Pages...")
-            summary_page(df, doc)
+            summary_page(df)
 
         case "Complete":
             print("Complete Pages...")
-            complete_page(df, doc)
-            
+            complete_page(df)
+
         case "All":
             print("ALL Pages...")
             df_report(df, "Cover")
             print("Cover Pages Generated")
 
-            df_report(df, "Summary",)
+            df_report(df, "Summary")
             print("Summary Pages Generated")
 
         case _:
             raise ValueError(f"Unknown doc_type: {doc_type}")
         
-def cover_page(df, doc):
+def cover_page(df):
     for index, row in df.iterrows():
+
+        doc = Document()   # ← NEW DOCUMENT HERE
+
         name = row["Name"]
         word_outFile = helper.generate_file_path_and_name('(Output)', f'Cover_{name}', 'docx')
 
@@ -52,18 +54,22 @@ def cover_page(df, doc):
 
         doc.save(word_outFile)
 
-def summary_page(df, doc):
+def summary_page(df):
     for index, row in df.iterrows():
+        doc = Document()
         name = row["Name"]
         word_outFile = helper.generate_file_path_and_name('(Output)', f'Summary_{name}', 'docx')
 
-        title = doc.add_heading(row['Project Title'])
-        abstract_text = row['Abstract']
-        doc.add_paragraph(abstract_text)
+        doc.add_heading(row['Project Title'])
+        doc.add_paragraph(row['Abstract'])
+
         doc.save(word_outFile)
 
-def complete_page(df, doc):
+def complete_page(df):
     for index, row in df.iterrows():
+
+        doc = Document()
+
         name = row["Name"]
         word_outFile = helper.generate_file_path_and_name('(Output)', f'Complete_{name}', 'docx')
 
@@ -81,12 +87,11 @@ def complete_page(df, doc):
         faculty_run.font.size = Pt(12)
 
         doc.add_heading(row['Project Title'], level=1)
-        abstract_text = row['Abstract']
-        doc.add_paragraph(abstract_text)
+        doc.add_paragraph(row['Abstract'])
 
         doc.save(word_outFile)
 
-df_report(rtd.clean_df, doc_type="All")
+df_report(rtd.clean_df, doc_type="Complete")
 
 #testing & debug
 def create_dummy_word_files(df):

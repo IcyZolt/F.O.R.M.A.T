@@ -15,7 +15,7 @@ def create_name_folders(base_path):
         os.makedirs(folder_path, exist_ok=True)
         print(f"Created folder: {folder_path}")
 
-def grab_files(file_path):
+def grab_files(file_path, file_extension):
     if not os.path.isdir(file_path):
         raise ValueError(f"'{file_path}' is not a valid directory.")
 

@@ -2,7 +2,7 @@ import pandas as pd
 import helper_methods as helper
 
 
-APPLICATION_FILE = "participants.xlsx"
+APPLICATION_FILE = "applications(2).xlsx"
 STUDENT_SUBMISSIONS ="Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
 MISSING_INFO_FACULTY_FILE = "missing_info_faculty.xlsx"
