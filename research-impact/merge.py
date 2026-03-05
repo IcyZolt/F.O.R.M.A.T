@@ -39,26 +39,31 @@ def queue(folder_path):
 
 
 def file_merge(student_folder, output_folder):
-    #the actual file merging process
+    #The actual file merging process
     merger = PdfWriter()
-    existing_pdfs = [f for f in os.listdir(student_folder) if f.lower().endswith(".pdf")]
     student_name = os.path.basename(student_folder).strip()
 
+    existing_pdfs = [f for f in os.listdir(student_folder) if f.lower().endswith(".pdf") and not f.endswith("_Complete.pdf")]
     if not existing_pdfs:
-        print(f"No PDFs found to merge in {student_folder}")
+        print(f"No PDFs found in {student_folder}")
         return None
 
+    merge_order = list(rtd.PREFIX_DICT.values())
     sorted_pdfs = []
-    for prefix in rtd.PREFIX_DICT.values():
+
+    for prefix in merge_order:
         for file in existing_pdfs:
-            if file.startswith(prefix):
+            if file.lower().startswith(prefix.lower()):
                 sorted_pdfs.append(file)
 
     for file in existing_pdfs:
         if file not in sorted_pdfs:
             sorted_pdfs.append(file)
 
-    merged_output_path = helper.generate_file_path_and_name(output_folder, f"{student_name}_Complete", "pdf", overwrite=True)
+    print(f"\nMerging for: {student_name}")
+    print("Files being merged:", sorted_pdfs)
+
+    merged_output_path = os.path.join(student_folder, f"Final_{student_name}.pdf")
 
     for pdf in sorted_pdfs:
         pdf_path = os.path.join(student_folder, pdf)
@@ -69,6 +74,8 @@ def file_merge(student_folder, output_folder):
 
     merger.write(merged_output_path)
     merger.close()
+
+    print(f"Merged file created: {merged_output_path}")
 
     return merged_output_path
 

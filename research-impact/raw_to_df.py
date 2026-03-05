@@ -2,18 +2,18 @@ import pandas as pd
 import helper_methods as helper
 
 
-APPLICATION_FILE = "applications(2).xlsx"
+APPLICATION_FILE = "app-2.xlsx"
 STUDENT_SUBMISSIONS ="Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
 MISSING_INFO_FACULTY_FILE = "missing_info_faculty.xlsx"
 
 SCRIPT_OUTPUT_FOLDER = "(Output)"
 STUDENT_OUTPUT_FOLDERS = "Students Isolated"
-APPLICATION_FOLDER = "Project application"
-RESUME = "Your ResumeCV"
+APPLICATION_FOLDER = "Applications"
+RESUME = "Resumes"
 RECOMMENDATIONS = "Recommendations"
 SUBMISSION_FOLDER_LIST = [APPLICATION_FOLDER, RESUME, RECOMMENDATIONS, SCRIPT_OUTPUT_FOLDER]
-PREFIX_DICT = dict(zip(SUBMISSION_FOLDER_LIST,["App_","CV_","Rec_","Cover_"]))
+PREFIX_DICT = dict(zip(SUBMISSION_FOLDER_LIST,["App_","CV_","Rec_","Complete_"]))
 GLOBAL_FILE_SEARCH_LEVEL = "."
 
 with pd.ExcelFile(APPLICATION_FILE) as raw_file:

@@ -11,13 +11,17 @@ import shutil
 
 specific_student_list = [] #later experimental thing
 
-def main():
+def main(debug = False):
     try:
         script_directory = helper.folder_lookup([])
         parent_directory = os.path.abspath(os.path.join(script_directory, ".."))
-        #Joseph's workspase is set up so that "OUTPUT" and all necessary folder directories are outside the script directory
-        #adjust above line as needed to get expected results.
 
+        if debug == True:
+            word.create_dummy_submission_files(rtd.clean_df, parent_directory)
+            
+        #Joseph's workspase is set up so that "OUTPUT" and all necessary folder directories are outside the script directory
+        #adjust above line as needed to get expected results (add/remove period [1-2]).
+        
         input_directory = os.path.join(parent_directory, rtd.SCRIPT_OUTPUT_FOLDER, rtd.STUDENT_OUTPUT_FOLDERS)
         output_directory = os.path.join(parent_directory, rtd.SCRIPT_OUTPUT_FOLDER, rtd.STUDENT_OUTPUT_FOLDERS)
         os.makedirs(output_directory, exist_ok=True)
