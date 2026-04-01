@@ -61,7 +61,7 @@ This is steps onto how to retrieve the application file needed to run the progra
 This program is property of Towson University & its Undergraduate Research Department. If outsourced or forked for any reason then credit to the original authors and contributors must be provided.
 
 ## Credits
-This project was originally developed and maintained and by the following people. Development subject to close by by June 1, 2025
+This project was originally developed and maintained and by the following people.
 
 Authors:
 - **Alexei Kolesnikov** - Original Author & Project Lead
