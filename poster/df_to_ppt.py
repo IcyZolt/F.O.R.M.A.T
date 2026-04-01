@@ -63,20 +63,21 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
             else:
                 add_run(p, "Faculty mentors: ")
                 add_run(p, ", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))+"\n", italic = True)
-                           
-            if info == 'Session':
-                if 'Oral' in row['Session']:
-                    formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                    add_run(p, f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-                else:
-                    add_run(p, f"Poster number {row['Time_Number']}\n")
-                    
-            if info == 'Full':
-                if 'Oral' in row['Session']:
-                    formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
-                    add_run(p, f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
-                else:
-                    add_run(p, f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")  
+            
+            if helper.SESSION_DATA_AVAILABLE:
+                if info == 'Session':
+                    if 'Oral' in row['Session']:
+                        formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                        add_run(p, f"Presenting at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+                    else:
+                        add_run(p, f"Poster number {row['Time_Number']}\n")
+                        
+                if info == 'Full':
+                    if 'Oral' in row['Session']:
+                        formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
+                        add_run(p, f"Oral presentation in {helper.session_info(row['Session'])} at {formatted_time.hour}:{formatted_time.minute:02d}pm\n")
+                    else:
+                        add_run(p, f"Poster presentation, {helper.session_info(row['Session'])}, poster number {row['Time_Number']}\n")  
                     
         for paragraph in content.text_frame.paragraphs:
             if paragraph._pPr is None:
@@ -87,33 +88,57 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
                                       
 def ppt_session_report():
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B'] 
-    for session in oral_sessions:
-        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-        session_data = session_data.sort_values(by='Time_Number')
-        powerpoint_report(session_data, session)
+    poster_sessions = ['Poster A', 'Poster B']
 
-    for session in poster_sessions:
-        session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-        session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
-        session_data = session_data.sort_values(by='LastName')
-        powerpoint_report(session_data, session)
+    if helper.SESSION_DATA_AVAILABLE:
+        for session in oral_sessions:
+            session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+            session_data = session_data.sort_values(by='Time_Number')
+            powerpoint_report(session_data, session)
+
+        for session in poster_sessions:
+            session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+            session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+            session_data = session_data.sort_values(by='LastName')
+            powerpoint_report(session_data, session)
+    else:
+        # Fallback: single combined report over the full dataframe, sorted by last name
+        print("Warning: SESSION_DATA_AVAILABLE is False. Generating combined PowerPoint for all sessions.")
+        all_data = rtd.clean_df.copy()
+        all_data['LastName'] = all_data['Name'].astype(str).str.split().str[-1]
+        all_data = all_data.sort_values(by='LastName')
+        powerpoint_report(all_data, "All_Sessions")
         
 def specific_session_report(type):
     oral_sessions = ['Oral A', 'Oral B', 'Oral C']
     poster_sessions = ['Poster A', 'Poster B']
-    match type:
-        case "Oral":
-            for session in oral_sessions:
-                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                session_data = session_data.sort_values(by='Time_Number')
-                powerpoint_report(session_data, session)
-        case "Poster":
-            for session in poster_sessions:
-                session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
-                session_data = session_data.sort_values(by='LastName')
-                powerpoint_report(session_data, session)
+
+    if helper.SESSION_DATA_AVAILABLE:
+        match type:
+            case "Oral":
+                for session in oral_sessions:
+                    session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                    session_data = session_data.sort_values(by='Time_Number')
+                    powerpoint_report(session_data, session)
+            case "Poster":
+                for session in poster_sessions:
+                    session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
+                    session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
+                    session_data = session_data.sort_values(by='LastName')
+                    powerpoint_report(session_data, session)
+    else:
+        print(f"Warning: SESSION_DATA_AVAILABLE is False. Filtering by 'Presentation Type' instead of assigned Session.")
+        match type:
+            case "Oral":
+                fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Oral', case=False, na=False)].copy()
+                fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
+                fallback_data = fallback_data.sort_values(by='LastName')
+                powerpoint_report(fallback_data, "Oral_All")
+            case "Poster":
+                fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Poster', case=False, na=False)].copy()
+                fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
+                fallback_data = fallback_data.sort_values(by='LastName')
+                powerpoint_report(fallback_data, "Poster_All")
 
 if REPORT_TYPE == "":
     ppt_session_report()

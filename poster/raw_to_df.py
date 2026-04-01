@@ -9,7 +9,7 @@ import helper_methods as helper
 # worksheet.
 
 
-APPLICATION_FILE = "Applications.xlsx"
+APPLICATION_FILE = "2026_poster_applications.xlsx"
 STUDENT_SUBMISSIONS ="Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
 missing_info_faculty_file = "missing_info_faculty.xlsx"
@@ -27,8 +27,8 @@ with pd.ExcelFile(APPLICATION_FILE) as raw_file:
     
 # Initially, clean datarame is just a copy of raw, but we add new fields for multiple mentors.
 clean_df = pd.DataFrame({
-    'Session': df["Session"],
-    'Time_Number': df["Time/number"],
+    #'Session': df["Session"],
+    #'Time_Number': df["Time/number"],
     'Name': df["Your first and last name"],
     'Email': df["Student ID number"],
     'College': df["What is your academic college?"], 
@@ -43,7 +43,7 @@ clean_df = pd.DataFrame({
     'Presentation Type': df["Which presentation sessions are you interested in?"],
     'Need poster': df["If you are presenting a poster, do you already have a poster printed, or will you need to print it?"],
     'Need absence':  df["Will you or any of your co-presenters need a confirmation for an excused absence from a class?"],
-    'Flag Notes': df["Notes"],
+    #'Flag Notes': df["Notes"],
 })
 
 
