@@ -1,0 +1,18 @@
+<<<<<<< Updated upstream
+*.docx
+/OUTPUT
+/Your ResumeCV
+/research-impact/__pycache__
+/(Output)
+*.xlsx
+*.pyc
+=======
+assets/Applications.xlsx
+assets/TU-Empty.pptx
+assets/TUPPT-White-169.potx
+*.pyc
+*.xlsx
+*.docx
+>>>>>>> Stashed changes
+research-impact/main.py
+*.pdf

@@ -4,7 +4,6 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 import raw_to_df as rtd
 import helper_methods as helper
 from datetime import datetime
-from rapidfuzz import fuzz
 
 garbage_response_list = [None, "n/a", ""]
 GLOBAL_CELL_COLOR = 'ADD8E6'
