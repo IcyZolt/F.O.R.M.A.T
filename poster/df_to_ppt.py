@@ -1,3 +1,4 @@
+import pandas as pd
 from pptx import Presentation
 from docx.shared import Inches, Pt
 import raw_to_df as rtd
@@ -57,14 +58,16 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
                 add_run(p, "Student researchers: ")
                 add_run(p, row['Name'] + ", " + row['Collaborators']+"\n", bold = True)
             
-            if row['Faculty2'] == "":
+            faculty_list = [str(row[f]).strip() for f in ['Faculty', 'Faculty2', 'Faculty3']
+                            if pd.notna(row[f]) and str(row[f]).strip() not in ("", "nan")]
+            if len(faculty_list) <= 1:
                 add_run(p, "Faculty mentor: ")
-                add_run(p, row['Faculty']+"\n", italic = True)
+                add_run(p, (faculty_list[0] if faculty_list else "") + "\n", italic=True)
             else:
                 add_run(p, "Faculty mentors: ")
-                add_run(p, ", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))+"\n", italic = True)
+                add_run(p, ", ".join(faculty_list) + "\n", italic=True)
             
-            if helper.SESSION_DATA_AVAILABLE:
+            if helper.SESSION_DATA_AVAILABLE and helper.TIME_DATA_AVAILABLE:
                 if info == 'Session':
                     if 'Oral' in row['Session']:
                         formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
@@ -87,13 +90,13 @@ def powerpoint_report(df, pptx_title, info = 'Session'):
     prs.save(powerpoint_outfile)
                                       
 def ppt_session_report():
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B']
+    oral_sessions = helper.ORAL_SESSIONS
+    poster_sessions = helper.POSTER_SESSIONS
 
     if helper.SESSION_DATA_AVAILABLE:
         for session in oral_sessions:
             session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-            session_data = session_data.sort_values(by='Time_Number')
+            session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
             powerpoint_report(session_data, session)
 
         for session in poster_sessions:
@@ -102,7 +105,6 @@ def ppt_session_report():
             session_data = session_data.sort_values(by='LastName')
             powerpoint_report(session_data, session)
     else:
-        # Fallback: single combined report over the full dataframe, sorted by last name
         print("Warning: SESSION_DATA_AVAILABLE is False. Generating combined PowerPoint for all sessions.")
         all_data = rtd.clean_df.copy()
         all_data['LastName'] = all_data['Name'].astype(str).str.split().str[-1]
@@ -110,15 +112,15 @@ def ppt_session_report():
         powerpoint_report(all_data, "All_Sessions")
         
 def specific_session_report(type):
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B']
+    oral_sessions = helper.ORAL_SESSIONS
+    poster_sessions = helper.POSTER_SESSIONS
 
     if helper.SESSION_DATA_AVAILABLE:
         match type:
             case "Oral":
                 for session in oral_sessions:
                     session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                    session_data = session_data.sort_values(by='Time_Number')
+                    session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
                     powerpoint_report(session_data, session)
             case "Poster":
                 for session in poster_sessions:

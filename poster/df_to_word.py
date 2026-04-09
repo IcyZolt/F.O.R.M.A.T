@@ -1,3 +1,4 @@
+import pandas as pd
 from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -6,13 +7,11 @@ import raw_to_df as rtd
 import helper_methods as helper
 from datetime import datetime
 
-SESSION_DATA_AVAILABLE = False #Set to True when session and time columns are available in the excel sheet.
 garbage_response_list = [None, "n/a", ""]
-REPORT_TYPE = "Poster" #"Poster", "Oral", "Full", or "" (empty field)
-
-REPORT_NAME = "CURE_REPORT"
-REPORT_TITLE = "2025 Student Research Forum"
-REPORT_MAIN_HEADING = "April 17, University Union"
+REPORT_TYPE = "" #"Poster", "Oral", "Full", or "" (empty field)
+REPORT_NAME = "Poster Session 2026"
+REPORT_TITLE = "2026 Student Research Forum"
+REPORT_MAIN_HEADING = "April 23, University Union"
 REPORT_DESCRIPTION = "This is a list titles of all the presentations at the Forum. \
         Presentations are organized by academic college, and within each college alphabetically by the \
         last name of the lead presenter."
@@ -29,19 +28,21 @@ def df_report(df, doc, abstract=True, support=True, info='None'):
             content.add_run(row['Name'] + ",").italic = True
             content.add_run(" " + row['Collaborators']+"\n").italic = True 
         
-        if row['Faculty2'] == "":
+        faculty_list = [str(row[f]).strip() for f in ['Faculty', 'Faculty2', 'Faculty3']
+                        if pd.notna(row[f]) and str(row[f]).strip() not in ("", "nan")]
+        if len(faculty_list) <= 1:
             content.add_run("Faculty mentor: ")
-            content.add_run(row['Faculty']).italic = True
+            content.add_run(faculty_list[0] if faculty_list else "").italic = True
         else:
             content.add_run("Faculty mentors: ")
-            content.add_run(", ".join(filter(None, row[['Faculty','Faculty2','Faculty3']]))).italic = True
+            content.add_run(", ".join(faculty_list)).italic = True
             
         content.paragraph_format.space_after = Inches(0)
         content.paragraph_format.keep_with_next = True
             
         content = doc.add_paragraph('')
         
-        if SESSION_DATA_AVAILABLE:
+        if helper.SESSION_DATA_AVAILABLE and helper.TIME_DATA_AVAILABLE:
             if info == 'Session':
                 if 'Oral' in row['Session']:
                     formatted_time = datetime.strptime(row['Time_Number'],"%I:%M:%S")
@@ -107,7 +108,7 @@ def clean_poster_session_report(df, doc):
         row_cells[1].add_paragraph(row["Project Title"]+ "\n")
         row_cells[2].add_paragraph(row["Need poster"])  
                                       
-def custom_report(df, title, description = "", session_list = False):           
+def custom_report(df, title, description = "", session_list = False, abstracts = False):           
     document = Document()
     style = document.styles['Normal']
     font = style.font
@@ -118,17 +119,17 @@ def custom_report(df, title, description = "", session_list = False):
     
     match session_list:
         case True:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Session_Output','docx')
+            word_outFile = helper.generate_file_path_and_name('(Output)', f'{title}_Docs_Session_Output','docx')
             clean_poster_session_report(df, document)    
             document.save(word_outFile)      
         case False:
-            word_outFile = helper.generate_file_path_and_name('OUTPUT', f'{title}_Docs_Detailed_Output','docx')
-            df_report(df, document, info = 'Session')
+            word_outFile = helper.generate_file_path_and_name('(Output)', f'{title}_Docs_Detailed_Output','docx')
+            df_report(df, document, abstract=abstracts, info = 'Session')
             document.save(word_outFile)  
 
 # Define some custom reports:
 def full_report(organize = 'College'):
-    word_outFile = helper.generate_file_path_and_name('OUTPUT', 'Full_Docs_Output','docx')
+    word_outFile = helper.generate_file_path_and_name('(Output)', 'Full_Docs_Output','docx')
     
     document = Document()
     style = document.styles['Normal']
@@ -146,65 +147,67 @@ def full_report(organize = 'College'):
             college_data['LastName'] = college_data['Name'].astype(str).str.split().str[-1]
             college_data = college_data.sort_values(by='LastName')
             document.add_heading(helper.header_name(college_name), 1) 
-            df_report(college_data, document, abstract=False)
+            df_report(college_data, document, abstract=True)
     else:
-        df_report(rtd.clean_df, document, abstract=False)
+        df_report(rtd.clean_df, document, abstract=True)
     
     document.save(word_outFile)
     print(f"Word file saved to {word_outFile}")
 
 def sessions_report():
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B']
+    oral_sessions = helper.ORAL_SESSIONS
+    poster_sessions = helper.POSTER_SESSIONS
 
-    if SESSION_DATA_AVAILABLE:
+    if helper.SESSION_DATA_AVAILABLE:
         for session in oral_sessions:
             session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-            session_data = session_data.sort_values(by='Time_Number')
-            custom_report(session_data, session, f"{helper.session_name(session)}")
+            session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
+            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True)
         
         for session in poster_sessions:
             session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
             session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
             session_data = session_data.sort_values(by='LastName')
-            custom_report(session_data, session, f"{helper.session_name(session)}")
+            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True)
     else:
-        print("Warning: SESSION_DATA_AVAILABLE is False. Generating combined report for all sessions.")
+        #toggle fallback
+        print("Warning: helper.SESSION_DATA_AVAILABLE is False. Generating combined report for all sessions.")
         all_data = rtd.clean_df.copy()
         all_data['LastName'] = all_data['Name'].astype(str).str.split().str[-1]
         all_data = all_data.sort_values(by='LastName')
-        custom_report(all_data, "All_Sessions", "All Sessions (session data not yet available)")
+        custom_report(all_data, "All_Sessions", "All Sessions (session data not yet available)", abstracts=True)
 
 def specific_session_report(type):
-    oral_sessions = ['Oral A', 'Oral B', 'Oral C']
-    poster_sessions = ['Poster A', 'Poster B']
+    oral_sessions = helper.ORAL_SESSIONS
+    poster_sessions = helper.POSTER_SESSIONS
 
-    if SESSION_DATA_AVAILABLE:
+    if helper.SESSION_DATA_AVAILABLE:
         match type:
             case "Oral":
                 for session in oral_sessions:
                     session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
-                    session_data = session_data.sort_values(by='Time_Number')
-                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True)
+                    session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
+                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True)
             case "Poster":
                 for session in poster_sessions:
                     session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
                     session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
                     session_data = session_data.sort_values(by='LastName')
-                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True)
+                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True)
     else:
-        print(f"Warning: SESSION_DATA_AVAILABLE is False. Filtering by 'Presentation Type' instead of assigned Session.")
+        #another fallback
+        print(f"Warning: helper.SESSION_DATA_AVAILABLE is False. Filtering by 'Presentation Type' instead of assigned Session.")
         match type:
             case "Oral":
                 fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Oral', case=False, na=False)].copy()
                 fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
                 fallback_data = fallback_data.sort_values(by='LastName')
-                custom_report(fallback_data, "Oral_All", "Oral Presentations (session data not yet available)", session_list=True)
+                custom_report(fallback_data, "Oral_All", "Oral Presentations (session data not yet available)", session_list=True, abstracts=True)
             case "Poster":
                 fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Poster', case=False, na=False)].copy()
                 fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
                 fallback_data = fallback_data.sort_values(by='LastName')
-                custom_report(fallback_data, "Poster_All", "Poster Presentations (session data not yet available)", session_list=True)
+                custom_report(fallback_data, "Poster_All", "Poster Presentations (session data not yet available)", session_list=True, abstracts=True)
 
 if REPORT_TYPE == "":
     sessions_report()
