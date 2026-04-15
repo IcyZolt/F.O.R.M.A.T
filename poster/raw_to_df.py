@@ -18,7 +18,7 @@ missing_info_faculty_file = "missing_info_faculty.xlsx"
 # faculty mentor data.
 
 with pd.ExcelFile(APPLICATION_FILE) as raw_file:
-    df = pd.read_excel(raw_file, STUDENT_SUBMISSIONS, header=(0), keep_default_na=False, dtype={'Time/number': str})
+    df = pd.read_excel(raw_file, STUDENT_SUBMISSIONS, header=(0), keep_default_na=False, dtype={'Time / Poster Number': str})
     df = df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
     df = df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
     f_df = pd.read_excel(raw_file, FACULTY_MASTER_LIST, header=(0))
@@ -28,7 +28,7 @@ with pd.ExcelFile(APPLICATION_FILE) as raw_file:
 # Initially, clean dataframe is just a copy of raw, but we add new fields for multiple mentors.
 clean_df = pd.DataFrame({
     'Session': df["Poster Session"],
-    'Time_Number': df["Time / Poster Number"],
+    'Time_Number': df.get("Time / Poster Number", ""),
     'Name': df["Your first and last name"],
     'Email': df["Student ID number"],
     'College': df["What is your academic college?"], 
@@ -103,6 +103,24 @@ else:
     missing_grouped.to_excel(missing_info_faculty_file, index=False)
     print(f"{len(missing_grouped)} student(s) with missing/invalid faculty saved to {missing_info_faculty_file}")
 
+if helper.TIME_DATA_AVAILABLE:
+    clean_df['Time_Number'] = df["Time / Poster Number"]
+
+poster_sessions = ['Poster A', 'Poster B']
+_college_order = {c: i for i, c in enumerate(helper.college_list)}
+_sort_df = clean_df.copy()
+_sort_df['_LastName'] = _sort_df['Name'].astype(str).str.split().str[-1]
+_sort_df['_FacultyRank'] = _sort_df['Faculty College'].map(_college_order).fillna(len(helper.college_list))
+_sort_df['_StudentRank'] = _sort_df['College'].map(_college_order).fillna(len(helper.college_list))
+
+_poster_mask = _sort_df['Session'].isin(poster_sessions)
+_empty_mask = _sort_df['Time_Number'].astype(str).str.strip() == ''
+_mask = _poster_mask & _empty_mask
+print(f"Poster sessions found: {_poster_mask.sum()}")
+print(f"Empty Time_Number in posters: {_empty_mask.sum()}")
+print(f"Combined mask: {_mask.sum()}")
+_sorted_index = _sort_df[_mask].sort_values(by=['_FacultyRank', '_StudentRank', '_LastName']).index
+clean_df.loc[_sorted_index, 'Time_Number'] = [str(i) for i in range(1, len(_sorted_index) + 1)]
 
 # Now we check for irregular acknowledgements:
 def check_new_entries():

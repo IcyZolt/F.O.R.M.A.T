@@ -8,6 +8,7 @@ import helper_methods as helper
 from datetime import datetime
 
 garbage_response_list = [None, "n/a", ""]
+TEMPLATE_PATH = 'OURCI Template.docx'  # Set to 'template.docx' to use a template for Word generation
 REPORT_TYPE = "" #"Poster", "Oral", "Full", or "" (empty field)
 REPORT_NAME = "Poster Session 2026"
 REPORT_TITLE = "2026 Student Research Forum"
@@ -108,8 +109,11 @@ def clean_poster_session_report(df, doc):
         row_cells[1].add_paragraph(row["Project Title"]+ "\n")
         row_cells[2].add_paragraph(row["Need poster"])  
                                       
-def custom_report(df, title, description = "", session_list = False, abstracts = False):           
-    document = Document()
+def custom_report(df, title, description = "", session_list = False, abstracts = False, template_path = None):           
+    if template_path:
+        document = Document(template_path)
+    else:
+        document = Document()
     style = document.styles['Normal']
     font = style.font
     font.size = Pt(12)
@@ -128,10 +132,13 @@ def custom_report(df, title, description = "", session_list = False, abstracts =
             document.save(word_outFile)  
 
 #Define some custom reports:
-def full_report(organize = 'College'):
+def full_report(organize = 'College', template_path = None):
     word_outFile = helper.generate_file_path_and_name('(Output)', 'Full_Docs_Output','docx')
     
-    document = Document()
+    if template_path:
+        document = Document(template_path)
+    else:
+        document = Document()
     style = document.styles['Normal']
     font = style.font
     font.size = Pt(12)
@@ -154,7 +161,7 @@ def full_report(organize = 'College'):
     document.save(word_outFile)
     print(f"Word file saved to {word_outFile}")
 
-def sessions_report():
+def sessions_report(template_path=None):
     oral_sessions = helper.ORAL_SESSIONS
     poster_sessions = helper.POSTER_SESSIONS
 
@@ -162,22 +169,22 @@ def sessions_report():
         for session in oral_sessions:
             session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
             session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
-            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True)
+            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True, template_path=template_path)
         
         for session in poster_sessions:
             session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
             session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
             session_data = session_data.sort_values(by='LastName')
-            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True)
+            custom_report(session_data, session, f"{helper.session_name(session)}", abstracts=True, template_path=template_path)
     else:
         #toggle fallback
         print("Warning: helper.SESSION_DATA_AVAILABLE is False. Generating combined report for all sessions.")
         all_data = rtd.clean_df.copy()
         all_data['LastName'] = all_data['Name'].astype(str).str.split().str[-1]
         all_data = all_data.sort_values(by='LastName')
-        custom_report(all_data, "All_Sessions", "All Sessions (session data not yet available)", abstracts=True)
+        custom_report(all_data, "All_Sessions", "All Sessions (session data not yet available)", abstracts=True, template_path=template_path)
 
-def specific_session_report(type):
+def specific_session_report(type, template_path=None):
     oral_sessions = helper.ORAL_SESSIONS
     poster_sessions = helper.POSTER_SESSIONS
 
@@ -187,13 +194,13 @@ def specific_session_report(type):
                 for session in oral_sessions:
                     session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
                     session_data = session_data.sort_values(by='Time_Number') if helper.TIME_DATA_AVAILABLE else session_data
-                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True)
+                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True, template_path=template_path)
             case "Poster":
                 for session in poster_sessions:
                     session_data = rtd.clean_df[rtd.clean_df['Session'] == session].copy()
                     session_data['LastName'] = session_data['Name'].astype(str).str.split().str[-1]
                     session_data = session_data.sort_values(by='LastName')
-                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True)
+                    custom_report(session_data, session, f"{helper.session_name(session)}", session_list=True, abstracts=True, template_path=template_path)
     else:
         #another fallback
         print(f"Warning: helper.SESSION_DATA_AVAILABLE is False. Filtering by 'Presentation Type' instead of assigned Session.")
@@ -202,16 +209,16 @@ def specific_session_report(type):
                 fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Oral', case=False, na=False)].copy()
                 fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
                 fallback_data = fallback_data.sort_values(by='LastName')
-                custom_report(fallback_data, "Oral_All", "Oral Presentations (session data not yet available)", session_list=True, abstracts=True)
+                custom_report(fallback_data, "Oral_All", "Oral Presentations (session data not yet available)", session_list=True, abstracts=True, template_path=template_path)
             case "Poster":
                 fallback_data = rtd.clean_df[rtd.clean_df['Presentation Type'].str.contains('Poster', case=False, na=False)].copy()
                 fallback_data['LastName'] = fallback_data['Name'].astype(str).str.split().str[-1]
                 fallback_data = fallback_data.sort_values(by='LastName')
-                custom_report(fallback_data, "Poster_All", "Poster Presentations (session data not yet available)", session_list=True, abstracts=True)
+                custom_report(fallback_data, "Poster_All", "Poster Presentations (session data not yet available)", session_list=True, abstracts=True, template_path=template_path)
 
 if REPORT_TYPE == "":
-    sessions_report()
+    sessions_report(template_path=TEMPLATE_PATH)
 elif REPORT_TYPE == "Full":
-    full_report()
+    full_report(template_path=TEMPLATE_PATH)
 else:
-    specific_session_report(REPORT_TYPE)
+    specific_session_report(REPORT_TYPE, template_path=TEMPLATE_PATH)

@@ -6,7 +6,7 @@ import helper_methods as helper
 REPORT_TYPE = "College" #"Session" or "College"
 
 def college_report():
-    excel_outFile = helper.generate_file_path_and_name('OUTPUT','Full_Excel_Output','xlsx')
+    excel_outFile = helper.generate_file_path_and_name('(Output)','Full_Excel_Output','xlsx')
 
     with pd.ExcelWriter(excel_outFile, engine='openpyxl') as writer:    
         
@@ -22,7 +22,7 @@ def college_report():
     print(f"Excel file saved to {excel_outFile}")
 
 def sessions_report():
-    excel_outFile = helper.generate_file_path_and_name('OUTPUT','Sessions_Excel_Output','xlsx')
+    excel_outFile = helper.generate_file_path_and_name('(Output)','Sessions_Excel_Output','xlsx')
 
     with pd.ExcelWriter(excel_outFile, engine='openpyxl') as writer:    
     

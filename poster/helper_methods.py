@@ -4,7 +4,7 @@ import os
 
 #Toggles
 SESSION_DATA_AVAILABLE = True #set 'True' when the the 'Poster Session' column is available in the df.
-TIME_DATA_AVAILABLE = False #set 'True' once the 'Time' column associated with the orals is in the df.
+TIME_DATA_AVAILABLE = True #set 'True' once the 'Time' column associated with the orals is in the df.
 
 
 acknowledgement_length = 5
