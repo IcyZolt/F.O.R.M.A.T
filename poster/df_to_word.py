@@ -13,7 +13,7 @@ REPORT_NAME = "Poster Session 2026"
 REPORT_TITLE = "2026 Student Research Forum"
 REPORT_MAIN_HEADING = "April 23, University Union"
 REPORT_DESCRIPTION = "This is a list titles of all the presentations at the Forum. \
-        Presentations are organized by academic college, and within each college alphabetically by the \
+        Presentations are organized by academic college, and within each college alphabetically by the\
         last name of the lead presenter."
 
 def df_report(df, doc, abstract=True, support=True, info='None'):
@@ -127,7 +127,7 @@ def custom_report(df, title, description = "", session_list = False, abstracts =
             df_report(df, document, abstract=abstracts, info = 'Session')
             document.save(word_outFile)  
 
-# Define some custom reports:
+#Define some custom reports:
 def full_report(organize = 'College'):
     word_outFile = helper.generate_file_path_and_name('(Output)', 'Full_Docs_Output','docx')
     

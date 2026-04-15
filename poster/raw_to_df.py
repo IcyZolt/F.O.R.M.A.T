@@ -1,5 +1,6 @@
 import pandas as pd
 import helper_methods as helper
+import re
 
 # Assumptions: applications_file contains the set of applications from the form
 # with possible changes to the fields made after the submission. 
@@ -19,7 +20,7 @@ missing_info_faculty_file = "missing_info_faculty.xlsx"
 with pd.ExcelFile(APPLICATION_FILE) as raw_file:
     df = pd.read_excel(raw_file, STUDENT_SUBMISSIONS, header=(0), keep_default_na=False, dtype={'Time/number': str})
     df = df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
-    df = df.apply(lambda x: ', '.join([s.strip() for s in str(x).replace('\r', '\n').split('\n') if s.strip()]) if isinstance(x, str) else x)
+    df = df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
     f_df = pd.read_excel(raw_file, FACULTY_MASTER_LIST, header=(0))
     f_df = f_df.apply(lambda col: col.str.strip() if col.dtype == "object" else col)
     f_df = f_df.apply(lambda x: str(x).replace('\r', '').replace('\n', '') if isinstance(x, str) else x)
@@ -27,7 +28,7 @@ with pd.ExcelFile(APPLICATION_FILE) as raw_file:
 # Initially, clean dataframe is just a copy of raw, but we add new fields for multiple mentors.
 clean_df = pd.DataFrame({
     'Session': df["Poster Session"],
-    #'Time_Number': df["Time/number"],
+    'Time_Number': df["Time / Poster Number"],
     'Name': df["Your first and last name"],
     'Email': df["Student ID number"],
     'College': df["What is your academic college?"], 
@@ -45,6 +46,10 @@ clean_df = pd.DataFrame({
     #'Flag Notes': df["Notes"],
 })
 
+
+# Normalize newline-separated list cells into comma-separated strings
+for _col in ['Collaborators', 'Faculty', 'Faculty_email']:
+    clean_df[_col] = clean_df[_col].apply(lambda x: re.sub(r'[\r\n]+', ', ', str(x).strip()).strip(', ') if isinstance(x, str) else x)
 
 # Now we split email addresses of faculty and populate the clean_df fields.
 clean_df[['Faculty_email', 'Faculty2_email', 'Faculty3_email']] = clean_df['Faculty_email'].apply(helper.split_emails).apply(pd.Series)
@@ -64,6 +69,8 @@ clean_df[['Faculty2', 'Faculty dept2', 'Faculty College2']] = clean_df['Faculty2
 clean_df[['Faculty3', 'Faculty dept3', 'Faculty College3']] = clean_df['Faculty3_email'].apply(lambda x: pd.Series(helper.lookup_faculty(x, lookup_dict)))
 
 
+# --- Missing/invalid faculty: collect all problematic entries across all three faculty slots ---
+# "M" = email not found in master list, "NA" = student wrote n/a instead of an email
 def collect_faculty_issues(flag):
     slots = [
         ('Faculty_email',  'Faculty College'),
@@ -84,7 +91,8 @@ missing_info = pd.concat([collect_faculty_issues('M'), collect_faculty_issues('N
 if len(missing_info) == 0:
     print("No missing faculty information")
 else:
-    missing_grouped = (missing_info
+    missing_grouped = (
+        missing_info
         .groupby('Name', sort=False)
         .apply(lambda g: pd.Series({
             'Faculty_emails': ', '.join(g['Faculty_email'].dropna()),
@@ -94,6 +102,7 @@ else:
     )
     missing_grouped.to_excel(missing_info_faculty_file, index=False)
     print(f"{len(missing_grouped)} student(s) with missing/invalid faculty saved to {missing_info_faculty_file}")
+
 
 # Now we check for irregular acknowledgements:
 def check_new_entries():
