@@ -5,6 +5,8 @@ import os
 #Toggles
 SESSION_DATA_AVAILABLE = True #set 'True' when the the 'Poster Session' column is available in the df.
 TIME_DATA_AVAILABLE = True #set 'True' once the 'Time' column associated with the orals is in the df.
+EXCEL_SORT_BY_STUDENT_COLLEGE = True#set 'True' to group by student college; False for faculty college
+EXCEL_SORT_ALPHABETICAL = True#set 'True' to sort alphabetically; False for by session/time
 
 
 acknowledgement_length = 5
@@ -22,9 +24,9 @@ def split_emails(email_str):
     if _NA_PATTERN.match(raw):
         return ["na", None, None]
 
-    # Split on: semicolons, commas, or the word 'and' (whole word, any case).
-    # Intentionally NOT splitting on bare whitespace or '/' to avoid
-    # fragmenting names or n/a values.
+    #Split on semicolons, commas, or the word 'and' (whole word, any case).
+    #Intentionally NOT splitting on bare whitespace or '/' to avoid
+    #fragmenting names or n/a values.
     tokens = re.split(r'\s*(?:;|,|\band\b)\s*', raw, flags=re.IGNORECASE)
 
     emails = [t.strip().lower() for t in tokens if _EMAIL_PATTERN.match(t.strip())] #only keep tokens that look like email addresses
@@ -79,6 +81,32 @@ def header_name(sheet):
             name = "This is a list titles and abstracts of all the presentations led by the Honors College students at the Forum. \
             Presentations are organized alphabetically by the last name of the lead presenter."
     return name
+
+def college_abbrev(college_name):
+    if not college_name:
+        return None
+    name = str(college_name).strip()
+    upper = name.upper()
+    if upper in college_list or upper == "HONORS COLLEGE":
+        return upper
+    lower = name.lower()
+    if "health professions" in lower:
+        return "CHP"
+    elif "fisher" in lower and "science" in lower:
+        return "FCSM"
+    elif "education" in lower:
+        return "COE"
+    elif "liberal arts" in lower:
+        return "CLA"
+    elif "fine arts" in lower:
+        return "COFAC"
+    elif "business" in lower:
+        return "CBE"
+    elif "science" in lower and "mathematics" in lower:
+        return "FCSM"
+    elif "honors" in lower:
+        return "HONORS COLLEGE"
+    return upper if upper else None
 
 ORAL_SESSIONS = ["Session 1", "Session 2", "Session 3"]
 POSTER_SESSIONS = ["Poster A", "Poster B"]

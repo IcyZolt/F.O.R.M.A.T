@@ -9,7 +9,7 @@ import re
 # Applicant information is in Sheet1, and faculty info is added in "Facultylist"
 # worksheet.
 
-APPLICATION_FILE = "2026_poster_applications.xlsx"
+APPLICATION_FILE = "target.xlsx"
 STUDENT_SUBMISSIONS = "Sheet1"
 FACULTY_MASTER_LIST = "Facultylist"
 missing_info_faculty_file = "missing_info_faculty.xlsx"
@@ -31,7 +31,7 @@ clean_df = pd.DataFrame({
     'Time_Number': df.get("Time / Poster Number", ""),
     'Name': df["Your first and last name"],
     'Email': df["Student ID number"],
-    'College': df["What is your academic college?"], 
+    'College': df["What is your academic college?"].apply(lambda x: helper.college_abbrev(x) if pd.notna(x) else x), 
     'School Type': df["Please check all that apply. Are you:"],
     'Project Title': df["Your project title"],
     'Abstract': df["Abstract of your project. (This field accepts text only.)"],
