@@ -2,39 +2,26 @@ import pandas as pd
 import re
 import os
 
-# Toggles
-POSTER_NUMBERS_AVAILABLE = True  # set 'True' when poster numbers are in the input; set 'False' to auto-assign
-EXCEL_SORT_BY_STUDENT_COLLEGE = True  # set 'True' to group by student college; False for faculty college
-EXCEL_SORT_ALPHABETICAL = True  # set 'True' to sort alphabetically; False for poster number order
-
 cure_course_list = ['BIOL 410', 'BIOL 412', 'BIOL 318', 'BIOL 483', 'BIOL 418', 'FRSC 622', 'IDIS 470', 'HONR 370']
 acknowledgement_length = 5
 college_list = ['COE', 'CBE', 'CHP', 'COFAC', 'CLA', 'FCSM']
-_NA_PATTERN = re.compile(r'^\s*n[/\\.\-]?a\s*$', re.IGNORECASE)
-_EMAIL_PATTERN = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 
 def split_emails(email_str):
-    if pd.isna(email_str) or str(email_str).strip() == "":
+    if pd.isna(email_str):  # If there are missing values
         return [None, None, None]
+    
+    # Split by common separators: comma, semicolon, slash, spaces, or 'and'
+    emails = re.split(r'[;,/\s]+|\b and \b', email_str.strip(), flags=re.IGNORECASE)
+    emails = [email.lower() for email in emails]
 
-    raw = str(email_str).strip()
-
-    if _NA_PATTERN.match(raw):
-        return ["na", None, None]
-
-    tokens = re.split(r'\s*(?:;|,|\band\b)\s*', raw, flags=re.IGNORECASE)
-    emails = [t.strip().lower() for t in tokens if _EMAIL_PATTERN.match(t.strip())]
-
+    # Ensure the list of emails has exactly three elements, fill missing with None
     return (emails + [None, None, None])[:3]
 
 def lookup_faculty(email_str, info_dict):
-    if pd.isna(email_str) or email_str is None:
-        return {'Faculty': '', 'Department': '', 'College': ''}
-
-    if email_str == "na" or _NA_PATTERN.match(str(email_str)):
-        return {'Faculty': 'N/A', 'Department': '', 'College': 'NA'}
-
-    return info_dict.get(email_str, {'Faculty': '', 'Department': '', 'College': 'M'})
+    if pd.isna(email_str):
+        return info_dict.get(email_str, {'Faculty': '', 'Department': '', 'College': ''})
+    else:
+        return info_dict.get(email_str, {'Faculty': '', 'Department': '', 'College': 'M'})
 
 def flag_short_text(text, note, warning="Check acknowledgements"):
     if pd.notna(text) and text.strip():  # Check if not empty
@@ -76,50 +63,35 @@ def header_name(sheet):
             Presentations are organized alphabetically by the last name of the lead presenter." #Honors Description
     return name
 
-def college_abbrev(college_name):
-    if not college_name:
-        return None
-    name = str(college_name).strip()
-    upper = name.upper()
-    if upper in college_list or upper == "HONORS COLLEGE":
-        return upper
-    lower = name.lower()
-    if "health professions" in lower:
-        return "CHP"
-    elif "fisher" in lower and "science" in lower:
-        return "FCSM"
-    elif "education" in lower:
-        return "COE"
-    elif "liberal arts" in lower:
-        return "CLA"
-    elif "fine arts" in lower:
-        return "COFAC"
-    elif "business" in lower:
-        return "CBE"
-    elif "science" in lower and "mathematics" in lower:
-        return "FCSM"
-    elif "honors" in lower:
-        return "HONORS COLLEGE"
-    return upper if upper else None
-
-poster_sessions = ["Poster A", "Poster B"]
-sessions_list = poster_sessions
+sessions_list = ["Oral A","Oral B","Oral C","Poster A","Poster B"]
 
 def session_name(session):
     name = ""
     match session:
-        case "Poster A":
+        case "Oral A":
+            name = "Oral Presentations, Session A, 1pm to 3pm, UU323\n"
+        case "Oral B":  
+            name = "Oral Presentations, Session B, 1pm to 3pm, UU319\n"
+        case "Oral C": 
+            name = "Oral Presentations, Session C, 1pm to 3pm, UU321\n"
+        case "Poster A": 
             name = "Poster Presentations, 11am to 1pm\n"
-        case "Poster B":
+        case "Poster B": 
             name = "Poster Presentations, 4pm to 6pm\n"
     return name
 
 def session_info(session):
     name = ""
     match session:
-        case "Poster A":
+        case "Oral A":
+            name = "UU 323"
+        case "Oral B":  
+            name = "UU 319"
+        case "Oral C": 
+            name = "UU 321"
+        case "Poster A": 
             name = "11am to 1pm"
-        case "Poster B":
+        case "Poster B": 
             name = "4pm to 6pm"
     return name
 
@@ -135,23 +107,27 @@ def cure_group_name(group):
     return label
 
 def course_id_fix(input):
-    if not isinstance(input, str) or not input.strip():
-        return ""
-    match = re.search(r"([A-Za-z]+).*?(\d{3})", input)
+    course_id = re.sub(r"\.\w+$", "", input)
+    match = re.match(r"([A-Za-z]+)[\s\-]?(\d+)", course_id)
     if match:
-        return f"{match.group(1).upper()} {match.group(2)}"
-    return input.strip().upper()
+        subject = match.group(1).upper()
+        number = match.group(2)
+        return f"{subject} {number}"
+    return course_id.upper()
     
 def check_cure_course(input):
     fixed_id = course_id_fix(input)
-    return fixed_id in cure_course_list
+    for courseID in cure_course_list:
+        if isinstance(fixed_id, str) and fixed_id in cure_course_list:
+            return True
+    return False
         
 def correct_cure_course_ID(input):
     fixed_id = course_id_fix(input)
     for courseID in cure_course_list:
-        if fixed_id == courseID:
+        if isinstance(fixed_id, str) and fixed_id in cure_course_list:
             return courseID
-    return fixed_id
+    return input
 
 def set_cell_color(cell, color_hex):
     from docx.oxml import OxmlElement
