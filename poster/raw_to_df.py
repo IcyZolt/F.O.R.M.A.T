@@ -106,22 +106,6 @@ else:
 if helper.TIME_DATA_AVAILABLE:
     clean_df['Time_Number'] = df["Time / Poster Number"]
 
-poster_sessions = ['Poster A', 'Poster B']
-_college_order = {c: i for i, c in enumerate(helper.college_list)}
-_sort_df = clean_df.copy()
-_sort_df['_LastName'] = _sort_df['Name'].astype(str).str.split().str[-1]
-_sort_df['_FacultyRank'] = _sort_df['Faculty College'].map(_college_order).fillna(len(helper.college_list))
-_sort_df['_StudentRank'] = _sort_df['College'].map(_college_order).fillna(len(helper.college_list))
-
-_poster_mask = _sort_df['Session'].isin(poster_sessions)
-_empty_mask = _sort_df['Time_Number'].astype(str).str.strip() == ''
-_mask = _poster_mask & _empty_mask
-print(f"Poster sessions found: {_poster_mask.sum()}")
-print(f"Empty Time_Number in posters: {_empty_mask.sum()}")
-print(f"Combined mask: {_mask.sum()}")
-_sorted_index = _sort_df[_mask].sort_values(by=['_FacultyRank', '_StudentRank', '_LastName']).index
-clean_df.loc[_sorted_index, 'Time_Number'] = [str(i) for i in range(1, len(_sorted_index) + 1)]
-
 # Now we check for irregular acknowledgements:
 def check_new_entries():
     return None
